@@ -1,78 +1,181 @@
 services:
   mariadb:
-    image: "docker.io/library/mariadb:${MARIADB_TAG:-11.8}"
+    image: docker.io/library/mariadb:${MARIADB_TAG:-11.8}
     environment:
       MARIADB_DATABASE: suitecrm
       MARIADB_USER: suitecrm
-      MARIADB_PASSWORD: "${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}"
-      MARIADB_ROOT_PASSWORD: "${LOCAL_DB_ROOT_PASSWORD:?Set LOCAL_DB_ROOT_PASSWORD}"
+      MARIADB_PASSWORD: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${LOCAL_DB_ROOT_PASSWORD:?Set LOCAL_DB_ROOT_PASSWORD}
     volumes:
-      - mariadb_local_data:/var/lib/mysql
+    - mariadb_local_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      test:
+      - CMD
+      - healthcheck.sh
+      - --connect
+      - --innodb_initialized
       interval: 5s
       timeout: 5s
       retries: 20
       start_period: 20s
-  
   redis:
     image: redis:7.4-alpine
     restart: unless-stopped
     command:
-      - redis-server
-      - --appendonly
-      - "yes"
+    - redis-server
+    - --appendonly
+    - 'yes'
     volumes:
-      - redis_local_data:/data
+    - redis_local_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test:
+      - CMD
+      - redis-cli
+      - ping
       interval: 5s
       timeout: 3s
       retries: 10
-
-  suitecrm:
+  suitecrm-base:
+    profiles:
+    - base
     build:
       context: .
+    image: suitecrm-base:8.10.4
     ports:
-      - "127.0.0.1:${LOCAL_HTTP_PORT:-8182}:8181"
+    - 127.0.0.1:${LOCAL_HTTP_PORT:-8182}:8181
     depends_on:
       mariadb:
         condition: service_healthy
       redis:
         condition: service_healthy
     environment:
-      DATABASE_URL: "mysql://suitecrm:${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}@mariadb:3306/suitecrm"
+      DATABASE_URL: mysql://suitecrm:${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}@mariadb:3306/suitecrm
       SUITE_DB_HOST: mariadb
-      SUITE_DB_PORT: "3306"
+      SUITE_DB_PORT: '3306'
       SUITE_DB_NAME: suitecrm
       SUITE_DB_USER: suitecrm
-      SUITE_DB_PASSW: "${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}"
-      SUITECRM_ADMIN_PWD: "${LOCAL_ADMIN_PASSWORD:?Set LOCAL_ADMIN_PASSWORD}"
-      APP_SECRET: "${LOCAL_APP_SECRET:?Set LOCAL_APP_SECRET}"
-      AUTH_TYPE: "${AUTH_TYPE:-native}"
-      SAML_AUTO_CREATE: "${SAML_AUTO_CREATE:-disabled}"
-      SAML_USERNAME_ATTRIBUTE: "${SAML_USERNAME_ATTRIBUTE:-idir_username}"
-      SAML_USE_ATTRIBUTE_FRIENDLY_NAME: "${SAML_USE_ATTRIBUTE_FRIENDLY_NAME:-false}"
-      SAML_IDP_ENTITY_ID: "${SAML_IDP_ENTITY_ID:-}"
-      SAML_IDP_SSO_URL: "${SAML_IDP_SSO_URL:-}"
-      SAML_IDP_SLO_URL: "${SAML_IDP_SLO_URL:-}"
-      SAML_IDP_X509CERT: "${SAML_IDP_X509CERT:-}"
-      SAML_SP_ENTITY_ID: "${SAML_SP_ENTITY_ID:-}"
-      SAML_SP_CERT: "${SAML_SP_CERT:-}"
-      SAML_SP_PRIVATE_KEY: "${SAML_SP_PRIVATE_KEY:-}"
-      SAML_STRICT: "${SAML_STRICT:-true}"
-      SAML_DEBUG: "${SAML_DEBUG:-false}"
-      SAML_AUTHN_REQUESTS_SIGNED: "${SAML_AUTHN_REQUESTS_SIGNED:-false}"
-      SAML_LOGOUT_REQUEST_SIGNED: "${SAML_LOGOUT_REQUEST_SIGNED:-false}"
-      SAML_LOGOUT_RESPONSE_SIGNED: "${SAML_LOGOUT_RESPONSE_SIGNED:-false}"
-      SAML_WANT_ASSERTIONS_ENCRYPTED: "${SAML_WANT_ASSERTIONS_ENCRYPTED:-false}"
-      SAML_WANT_ASSERTIONS_SIGNED: "${SAML_WANT_ASSERTIONS_SIGNED:-true}"
-      SAML_WANT_MESSAGES_SIGNED: "${SAML_WANT_MESSAGES_SIGNED:-false}"
-      SAML_COMPRESS_REQUESTS: "${SAML_COMPRESS_REQUESTS:-true}"
-      SAML_COMPRESS_RESPONSES: "${SAML_COMPRESS_RESPONSES:-false}"
-      SESSION_SAVE_HANDLER: "${SESSION_SAVE_HANDLER:-files}"
-      SESSION_SAVE_PATH: "${SESSION_SAVE_PATH:-/tmp}"
-
+      SUITE_DB_PASSW: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}
+      SUITECRM_ADMIN_PWD: ${LOCAL_ADMIN_PASSWORD:?Set LOCAL_ADMIN_PASSWORD}
+      APP_SECRET: ${LOCAL_APP_SECRET:?Set LOCAL_APP_SECRET}
+      AUTH_TYPE: ${AUTH_TYPE:-native}
+      SAML_AUTO_CREATE: ${SAML_AUTO_CREATE:-disabled}
+      SAML_USERNAME_ATTRIBUTE: ${SAML_USERNAME_ATTRIBUTE:-idir_username}
+      SAML_USE_ATTRIBUTE_FRIENDLY_NAME: ${SAML_USE_ATTRIBUTE_FRIENDLY_NAME:-false}
+      SAML_IDP_ENTITY_ID: ${SAML_IDP_ENTITY_ID:-}
+      SAML_IDP_SSO_URL: ${SAML_IDP_SSO_URL:-}
+      SAML_IDP_SLO_URL: ${SAML_IDP_SLO_URL:-}
+      SAML_IDP_X509CERT: ${SAML_IDP_X509CERT:-}
+      SAML_SP_ENTITY_ID: ${SAML_SP_ENTITY_ID:-}
+      SAML_SP_CERT: ${SAML_SP_CERT:-}
+      SAML_SP_PRIVATE_KEY: ${SAML_SP_PRIVATE_KEY:-}
+      SAML_STRICT: ${SAML_STRICT:-true}
+      SAML_DEBUG: ${SAML_DEBUG:-false}
+      SAML_AUTHN_REQUESTS_SIGNED: ${SAML_AUTHN_REQUESTS_SIGNED:-false}
+      SAML_LOGOUT_REQUEST_SIGNED: ${SAML_LOGOUT_REQUEST_SIGNED:-false}
+      SAML_LOGOUT_RESPONSE_SIGNED: ${SAML_LOGOUT_RESPONSE_SIGNED:-false}
+      SAML_WANT_ASSERTIONS_ENCRYPTED: ${SAML_WANT_ASSERTIONS_ENCRYPTED:-false}
+      SAML_WANT_ASSERTIONS_SIGNED: ${SAML_WANT_ASSERTIONS_SIGNED:-true}
+      SAML_WANT_MESSAGES_SIGNED: ${SAML_WANT_MESSAGES_SIGNED:-false}
+      SAML_COMPRESS_REQUESTS: ${SAML_COMPRESS_REQUESTS:-true}
+      SAML_COMPRESS_RESPONSES: ${SAML_COMPRESS_RESPONSES:-false}
+      SESSION_SAVE_HANDLER: ${SESSION_SAVE_HANDLER:-files}
+      SESSION_SAVE_PATH: ${SESSION_SAVE_PATH:-/tmp}
+  suitecrm-bcgov:
+    profiles:
+    - bcgov
+    build:
+      context: ../..
+      dockerfile: docker/bcgovtheme-image/Dockerfile
+      args:
+        BASE_IMAGE: suitecrm-base:8.10.4
+    image: suitecrm-bcgov:8.10.4
+    ports:
+    - 127.0.0.1:${LOCAL_HTTP_PORT:-8182}:8181
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://suitecrm:${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}@mariadb:3306/suitecrm
+      SUITE_DB_HOST: mariadb
+      SUITE_DB_PORT: '3306'
+      SUITE_DB_NAME: suitecrm
+      SUITE_DB_USER: suitecrm
+      SUITE_DB_PASSW: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}
+      SUITECRM_ADMIN_PWD: ${LOCAL_ADMIN_PASSWORD:?Set LOCAL_ADMIN_PASSWORD}
+      APP_SECRET: ${LOCAL_APP_SECRET:?Set LOCAL_APP_SECRET}
+      AUTH_TYPE: ${AUTH_TYPE:-native}
+      SAML_AUTO_CREATE: ${SAML_AUTO_CREATE:-disabled}
+      SAML_USERNAME_ATTRIBUTE: ${SAML_USERNAME_ATTRIBUTE:-idir_username}
+      SAML_USE_ATTRIBUTE_FRIENDLY_NAME: ${SAML_USE_ATTRIBUTE_FRIENDLY_NAME:-false}
+      SAML_IDP_ENTITY_ID: ${SAML_IDP_ENTITY_ID:-}
+      SAML_IDP_SSO_URL: ${SAML_IDP_SSO_URL:-}
+      SAML_IDP_SLO_URL: ${SAML_IDP_SLO_URL:-}
+      SAML_IDP_X509CERT: ${SAML_IDP_X509CERT:-}
+      SAML_SP_ENTITY_ID: ${SAML_SP_ENTITY_ID:-}
+      SAML_SP_CERT: ${SAML_SP_CERT:-}
+      SAML_SP_PRIVATE_KEY: ${SAML_SP_PRIVATE_KEY:-}
+      SAML_STRICT: ${SAML_STRICT:-true}
+      SAML_DEBUG: ${SAML_DEBUG:-false}
+      SAML_AUTHN_REQUESTS_SIGNED: ${SAML_AUTHN_REQUESTS_SIGNED:-false}
+      SAML_LOGOUT_REQUEST_SIGNED: ${SAML_LOGOUT_REQUEST_SIGNED:-false}
+      SAML_LOGOUT_RESPONSE_SIGNED: ${SAML_LOGOUT_RESPONSE_SIGNED:-false}
+      SAML_WANT_ASSERTIONS_ENCRYPTED: ${SAML_WANT_ASSERTIONS_ENCRYPTED:-false}
+      SAML_WANT_ASSERTIONS_SIGNED: ${SAML_WANT_ASSERTIONS_SIGNED:-true}
+      SAML_WANT_MESSAGES_SIGNED: ${SAML_WANT_MESSAGES_SIGNED:-false}
+      SAML_COMPRESS_REQUESTS: ${SAML_COMPRESS_REQUESTS:-true}
+      SAML_COMPRESS_RESPONSES: ${SAML_COMPRESS_RESPONSES:-false}
+      SESSION_SAVE_HANDLER: ${SESSION_SAVE_HANDLER:-files}
+      SESSION_SAVE_PATH: ${SESSION_SAVE_PATH:-/tmp}
+  suitecrm-advocase:
+    profiles:
+    - advocase
+    build:
+      context: ../..
+      dockerfile: docker/advocase-image/Dockerfile
+      args:
+        BASE_IMAGE: suitecrm-bcgov:8.10.4
+    image: suitecrm-advocase:8.10.4
+    ports:
+    - 127.0.0.1:${LOCAL_HTTP_PORT:-8182}:8181
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://suitecrm:${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}@mariadb:3306/suitecrm
+      SUITE_DB_HOST: mariadb
+      SUITE_DB_PORT: '3306'
+      SUITE_DB_NAME: suitecrm
+      SUITE_DB_USER: suitecrm
+      SUITE_DB_PASSW: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}
+      SUITECRM_ADMIN_PWD: ${LOCAL_ADMIN_PASSWORD:?Set LOCAL_ADMIN_PASSWORD}
+      APP_SECRET: ${LOCAL_APP_SECRET:?Set LOCAL_APP_SECRET}
+      AUTH_TYPE: ${AUTH_TYPE:-native}
+      SAML_AUTO_CREATE: ${SAML_AUTO_CREATE:-disabled}
+      SAML_USERNAME_ATTRIBUTE: ${SAML_USERNAME_ATTRIBUTE:-idir_username}
+      SAML_USE_ATTRIBUTE_FRIENDLY_NAME: ${SAML_USE_ATTRIBUTE_FRIENDLY_NAME:-false}
+      SAML_IDP_ENTITY_ID: ${SAML_IDP_ENTITY_ID:-}
+      SAML_IDP_SSO_URL: ${SAML_IDP_SSO_URL:-}
+      SAML_IDP_SLO_URL: ${SAML_IDP_SLO_URL:-}
+      SAML_IDP_X509CERT: ${SAML_IDP_X509CERT:-}
+      SAML_SP_ENTITY_ID: ${SAML_SP_ENTITY_ID:-}
+      SAML_SP_CERT: ${SAML_SP_CERT:-}
+      SAML_SP_PRIVATE_KEY: ${SAML_SP_PRIVATE_KEY:-}
+      SAML_STRICT: ${SAML_STRICT:-true}
+      SAML_DEBUG: ${SAML_DEBUG:-false}
+      SAML_AUTHN_REQUESTS_SIGNED: ${SAML_AUTHN_REQUESTS_SIGNED:-false}
+      SAML_LOGOUT_REQUEST_SIGNED: ${SAML_LOGOUT_REQUEST_SIGNED:-false}
+      SAML_LOGOUT_RESPONSE_SIGNED: ${SAML_LOGOUT_RESPONSE_SIGNED:-false}
+      SAML_WANT_ASSERTIONS_ENCRYPTED: ${SAML_WANT_ASSERTIONS_ENCRYPTED:-false}
+      SAML_WANT_ASSERTIONS_SIGNED: ${SAML_WANT_ASSERTIONS_SIGNED:-true}
+      SAML_WANT_MESSAGES_SIGNED: ${SAML_WANT_MESSAGES_SIGNED:-false}
+      SAML_COMPRESS_REQUESTS: ${SAML_COMPRESS_REQUESTS:-true}
+      SAML_COMPRESS_RESPONSES: ${SAML_COMPRESS_RESPONSES:-false}
+      SESSION_SAVE_HANDLER: ${SESSION_SAVE_HANDLER:-files}
+      SESSION_SAVE_PATH: ${SESSION_SAVE_PATH:-/tmp}
 volumes:
   mariadb_local_data: {}
   redis_local_data: {}

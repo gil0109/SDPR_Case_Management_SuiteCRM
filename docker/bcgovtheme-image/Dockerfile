@@ -1,42 +1,20 @@
-FROM artifacts.developer.gov.bc.ca/ad0d-suitecrm-docker/bc-gov-suitecrm:latest
-
+# Layer 2: BC Gov theme on top of CRM base. No core overwrites, no shell rebuild.
+# Prereq: extensions/bcgovTheme built (public/remoteEntry.js + public/assets/bcgov-theme.css)
+#   yarn merge-angular-json && yarn build:extension bcgovTheme   (stock 8.10.4 checkout)
+# Build context is repo root (see compose.local.yaml).
+ARG BASE_IMAGE=suitecrm-base:8.10.4
+FROM ${BASE_IMAGE}
 USER root
-
-# Update and upgrade and install required packages
-RUN apt-get update && apt-get upgrade -y && \
-    apt-get clean && \
-    apt-get install nodejs npm -y && \
-    npm install --global yarn sass
-
-# Copying builded SuiteCRM files to container
-COPY ./build-files /tmp/build-files
-COPY ./scripts/suitecrm/copy-custom-files.sh /opt/suitecrm/scripts/suitecrm/copy-custom-files.sh
-
-# Running script to copy modified files to SuiteCRM
-RUN /opt/suitecrm/scripts/suitecrm/copy-custom-files.sh
-
-WORKDIR /suitecrm
-
-# Bundling and building SuiteCRM theme modifications
-RUN sass public/legacy/themes/suite8/css/Dawn/style.scss public/legacy/themes/suite8/css/Dawn/style.css --style compressed \ 
-&& yarn install \
-&& yarn run build:defaultExt \
-&& yarn run build:common \
-&& yarn run build:core \
-&& yarn run build:shell \
-&& rm -r /suitecrm/.angular /suitecrm/node_modules /suitecrm/dist \
-&& npm uninstall -g yarn sass \
-&& apt-get remove nodejs npm -y \
-&& apt-get autoremove -y
-
-# Fixing permissions for backwards compatibility with OpenShift and Kubernetes
-RUN chgrp -R 0 /suitecrm && \
-    find /suitecrm -type d -not -perm 2775 -exec chmod 2775 {} \; && \
-    find /suitecrm -type f -not -perm 0664 -exec chmod 0664 {} \; && \
-    chown -R 1001:0 /suitecrm && \
-    chmod +x /suitecrm/bin/console
-
+# Entrypoint copies /opt/suitecrm/build-files over / on every start, so put the
+# extension there (lands at /suitecrm/extensions/bcgovTheme) AND pre-copy built
+# public assets so it works before any cache:warmup.
+COPY extensions/bcgovTheme /opt/suitecrm/build-files/suitecrm/extensions/bcgovTheme
+COPY extensions/bcgovTheme /suitecrm/extensions/bcgovTheme
+COPY extensions/bcgovTheme/public /suitecrm/public/extensions/bcgovTheme
+# Legacy classic-view sub-theme (BC Gov colours for legacy screens)
+COPY docker/bcgovtheme-image/legacy-subtheme/public/legacy/custom /suitecrm/public/legacy/custom
+COPY docker/bcgovtheme-image/legacy-subtheme/public/legacy/custom /opt/suitecrm/build-files/suitecrm/public/legacy/custom
+RUN chgrp -R 0 /suitecrm /opt/suitecrm && chown -R 1001:0 /suitecrm /opt/suitecrm && chmod +x /suitecrm/bin/console
 USER 1001:0
-
-# Exposed ports
+WORKDIR /suitecrm
 EXPOSE 8181

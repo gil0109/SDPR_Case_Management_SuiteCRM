@@ -1,0 +1,12 @@
+/* BC Gov sub-theme for SuiteCRM 8.10 classic (legacy) views.
+   Lives under public/legacy/custom/themes/ so the upgrader preserves it. */
+@font-face{font-family:'BC Sans';font-weight:400;src:local('BC Sans'),url('../../fonts/2023_01_01_BCSans-Regular_2f.ttf') format('truetype');}
+@font-face{font-family:'BC Sans';font-weight:700;src:local('BC Sans Bold'),url('../../fonts/2023_01_01_BCSans-Bold_2f.ttf') format('truetype');}
+:root{--bcgov-primary:#013366;--bcgov-primary-hover:#1E5189;--bcgov-surface-blue:#053662;
+--bcgov-link:#255A90;--bcgov-text:#2D2D2D;--bcgov-border:#D8D8D8;--bcgov-bg-light:#FAF9F8;
+--bcgov-success:#42814a;--bcgov-danger:#ce3e39;}
+body{font-family:'BC Sans','myriad-pro',sans-serif;color:var(--bcgov-text);background:var(--bcgov-bg-light);}
+a{color:var(--bcgov-link);}
+.button,.btn-primary,input[type=submit]{background:var(--bcgov-primary);border-color:var(--bcgov-primary);color:#fff;}
+.button:hover,.btn-primary:hover{background:var(--bcgov-primary-hover);}
+#bootstrap-container .navbar,.navbar{background:var(--bcgov-surface-blue);}

@@ -1,0 +1,49 @@
+/* Layer 1 — BC Gov theme for SuiteCRM 8.10 (extension stylesheet).
+   Replaces overwriting the whole core SCSS tree (76 files). One stylesheet
+   loads with the extension and restyles stock UI with BC Gov design tokens
+   extracted from the old _variables.scss overlay (diffed vs upstream 8.6.2).
+   Core files untouched; on upgrade, selectors may need touch-ups only. */
+
+@font-face { font-family:'BC Sans'; font-weight:400; font-style:normal;
+  src:local('BC Sans'),url('./fonts/2023_01_01_BCSans-Regular_2f.ttf') format('truetype'); }
+@font-face { font-family:'BC Sans'; font-weight:700; font-style:normal;
+  src:local('BC Sans Bold'),url('./fonts/2023_01_01_BCSans-Bold_2f.ttf') format('truetype'); }
+@font-face { font-family:'BC Sans'; font-weight:400; font-style:italic;
+  src:local('BC Sans Italic'),url('./fonts/2023_01_01_BCSans-Italic_2f.ttf') format('truetype'); }
+@font-face { font-family:'BC Sans'; font-weight:300; font-style:normal;
+  src:local('BC Sans Light'),url('./fonts/2023_03_14_BCSans-Light_2g.ttf') format('truetype'); }
+
+:root {
+  --bcgov-primary:#013366; --bcgov-primary-hover:#1E5189;
+  --bcgov-surface-blue:#053662; --bcgov-link:#255A90; --bcgov-link-hover:#053662;
+  --bcgov-text:#2D2D2D; --bcgov-text-secondary:#474543; --bcgov-text-disabled:#9F9D9C;
+  --bcgov-placeholder:#777373; --bcgov-border:#D8D8D8; --bcgov-border-dark:#353433;
+  --bcgov-border-medium:#898785; --bcgov-bg-light:#FAF9F8;
+  --bcgov-success:#42814a; --bcgov-danger:#ce3e39; --bcgov-danger-border:#BC342F;
+  --bcgov-warning-border:#f8bb47; --bcgov-surface-warning:#fef1d8;
+  --bcgov-surface-success:#f6fff8; --bcgov-surface-info:#f7f9fc; --bcgov-surface-danger:#f4e1e2;
+  --bcgov-widget-selected-bg:#F7F9FC; --bcgov-widget-selected-border:#2E5DD7;
+  --bcgov-secondary-hover:#EDEBE9;
+  --bcgov-font:'BC Sans','myriad-pro','adobe-garamond-pro',sans-serif;
+}
+
+body, button, input, select, textarea { font-family:var(--bcgov-font); color:var(--bcgov-text); }
+a { color:var(--bcgov-link); } a:hover { color:var(--bcgov-link-hover); }
+.btn-primary, button.btn-primary { background-color:var(--bcgov-primary); border-color:var(--bcgov-primary); }
+.btn-primary:hover, button.btn-primary:hover { background-color:var(--bcgov-primary-hover); border-color:var(--bcgov-primary-hover); }
+.navbar, header.navbar { background-color:var(--bcgov-surface-blue); }
+
+/* TODO (dev environment + visual check vs 8.10.4):
+   - Port remaining pure-styling changes from the 68 modified core components
+     here (see TRIAGE-307-files.csv); behaviour changes go to component overrides.
+   - Verify selectors against the 8.10 DOM; expect specificity adjustments.
+   - 32 replaced module SVG icons: keep stock or ship via app/src/assets. */
+
+/* Stronger navbar selectors for 8.10 shell (.top-panel > nav.navbar.navbar-1).
+   Stock theme styles .top-panel, so .navbar alone loses / leaves purple. */
+.top-panel { background-color:var(--bcgov-surface-blue) !important; }
+.top-panel .navbar, .top-panel nav.navbar.navbar-1 { background-color:var(--bcgov-surface-blue) !important; background-image:none !important; }
+.top-panel .navbar .nav-link, .top-panel .navbar .navbar-nav .nav-link,
+.top-panel .global-links .nav-link, .top-panel .action-link { color:#fff !important; }
+.top-panel .navbar .nav-item.active .nav-link,
+.top-panel .navbar .nav-link:hover, .top-panel .navbar .nav-link:focus { background-color:var(--bcgov-primary-hover) !important; color:#fff !important; }

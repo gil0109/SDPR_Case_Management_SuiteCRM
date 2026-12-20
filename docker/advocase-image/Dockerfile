@@ -1,42 +1,17 @@
-FROM artifacts.developer.gov.bc.ca/ad0d-suitecrm-docker/bc-gov-suitecrm:latest
-
+# Layer 3: Advocase on top of BC Gov theme image. Build context is repo root.
+ARG BASE_IMAGE=suitecrm-bcgov:8.10.4
+FROM ${BASE_IMAGE}
 USER root
-
-# Update and upgrade and install required packages
-RUN apt-get update && apt-get upgrade -y && \
-    apt-get clean && \
-    apt-get install nodejs npm -y && \
-    npm install --global yarn sass
-
-# Copying builded SuiteCRM files to container
-COPY ./build-files /tmp/build-files
-COPY ./scripts/suitecrm/copy-custom-files.sh /opt/suitecrm/scripts/suitecrm/copy-custom-files.sh
-
-# Running script to copy modified files to SuiteCRM
-RUN /opt/suitecrm/scripts/suitecrm/copy-custom-files.sh
-
-WORKDIR /suitecrm
-
-# Bundling and building SuiteCRM theme modifications
-RUN sass public/legacy/themes/suite8/css/Dawn/style.scss public/legacy/themes/suite8/css/Dawn/style.css --style compressed \ 
-&& yarn install \
-&& yarn run build:defaultExt \
-&& yarn run build:common \
-&& yarn run build:core \
-&& yarn run build:shell \
-&& rm -r /suitecrm/.angular /suitecrm/node_modules /suitecrm/dist \
-&& npm uninstall -g yarn sass \
-&& apt-get remove nodejs npm -y \
-&& apt-get autoremove -y
-
-# Fixing permissions for backwards compatibility with OpenShift and Kubernetes
-RUN chgrp -R 0 /suitecrm && \
-    find /suitecrm -type d -not -perm 2775 -exec chmod 2775 {} \; && \
-    find /suitecrm -type f -not -perm 0664 -exec chmod 0664 {} \; && \
-    chown -R 1001:0 /suitecrm && \
-    chmod +x /suitecrm/bin/console
-
+COPY extensions/advocaseExt /opt/suitecrm/build-files/suitecrm/extensions/advocaseExt
+COPY extensions/advocaseExt /suitecrm/extensions/advocaseExt
+COPY extensions/advocaseExt/public /suitecrm/public/extensions/advocaseExt
+# Advocase legacy custom/ (fields, layouts, language) - additive only
+COPY docker/advocase-image/custom/public/legacy/custom /suitecrm/public/legacy/custom
+COPY docker/advocase-image/custom/public/legacy/custom /opt/suitecrm/build-files/suitecrm/public/legacy/custom
+# Explicit patch list only (see PATCH-LIST.md)
+COPY docker/advocase-image/patches/ /tmp/patches/
+RUN cp -r /tmp/patches/. /suitecrm/ && rm -rf /tmp/patches
+RUN chgrp -R 0 /suitecrm /opt/suitecrm && chown -R 1001:0 /suitecrm /opt/suitecrm && chmod +x /suitecrm/bin/console
 USER 1001:0
-
-# Exposed ports
+WORKDIR /suitecrm
 EXPOSE 8181

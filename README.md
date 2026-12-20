@@ -1,3 +1,198 @@
+# SuiteCRM Case Management System — Advocase
+
+Advocase is a case management system built on [SuiteCRM](https://suitecrm.com/)
+(open-source CRM) to support the Office for the Advocate for Service Quality
+(OASQ), reporting to the Minister of Social Development.
+
+As of December 2026 the application runs on **SuiteCRM 8.10.4** and is built
+as **three stacked Docker layers**. You choose which layer to build/run:
+
+| Option | Compose profile | Image | Contains |
+|---|---|---|---|
+| 1. CRM base | `base` | `suitecrm-base:8.10.4` | Stock SuiteCRM 8.10.4 + native SAML (env-configured) + `redisSession` extension. No theme, no Advocase. |
+| 2. BC Gov theme | `bcgov` | `suitecrm-bcgov:8.10.4` | Base + `bcgovTheme` extension (BC Gov blue header, BC Sans) + legacy sub-theme for classic views. |
+| 3. Advocase | `advocase` | `suitecrm-advocase:8.10.4` | BC Gov layer + `advocaseExt` extension (Advocase config) + legacy `custom/` (fields, layouts, language) + patches. |
+
+```
+┌─────────────────────────────────────────────┐
+│ 3. Advocase   advocaseExt + custom/ + patches│
+├─────────────────────────────────────────────┤
+│ 2. BC Gov     bcgovTheme + legacy sub-theme  │
+├─────────────────────────────────────────────┤
+│ 1. CRM base   stock 8.10.4 + SAML + Redis    │
+└─────────────────────────────────────────────┘
+```
+
+No layer overwrites SuiteCRM core files. Theme and Advocase changes live in
+supported extension points, so a SuiteCRM upgrade swaps the base layer instead
+of re-diffing hundreds of overlay files (the old `bcgovtheme-image` copied
+247 files over core; it is replaced by layer 2).
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what goes in which layer,
+and [docs/MIGRATION-8.10.4.md](docs/MIGRATION-8.10.4.md) for the
+8.6.2 → 8.10.4 migration notes.
+
+## Quick start (local, WSL)
+
+Prerequisites: Docker with Compose, Node 20+ with Corepack (for extension
+builds), a `.env` file in `docker/suitecrm-image/` (database, SAML and session
+settings — never commit real secrets).
+
+### 1. Build the extensions (only when extension source changes)
+
+Extensions cannot be built inside the SuiteCRM image (no Node/yarn there).
+Build them in a stock SuiteCRM-Core checkout of the matching version:
+
+```bash
+git clone --branch v8.10.4 --depth 1 https://github.com/salesagility/SuiteCRM-Core.git suitecrm-8104-src
+cd suitecrm-8104-src
+corepack enable            # project pins yarn@4.10.3 via packageManager
+yarn --version             # must print 4.10.3, not 1.22.x
+cp -r /path/to/this/repo/extensions/bcgovTheme extensions/
+cp -r /path/to/this/repo/extensions/advocaseExt extensions/
+yarn install
+yarn merge-angular-json
+yarn build:extension bcgovTheme
+yarn build:extension advocaseExt
+ls extensions/bcgovTheme/public/assets/bcgov-theme.css
+ls extensions/bcgovTheme/public/remoteEntry.js extensions/advocaseExt/public/remoteEntry.js
+```
+
+Then copy the built extensions back into this repo at `extensions/`
+(source + built `public/`). In CI this step runs before the Docker builds;
+hashed built assets are build output, not source.
+
+> Yarn gotcha: a globally installed Yarn 1.x (e.g. `/usr/local/bin/yarn`)
+> shadows Corepack's shim and the build refuses to run. Remove it
+> (`sudo rm /usr/local/bin/yarn && hash -r`), then `yarn --version`
+> should print `4.10.3`.
+
+### 2. Build the images (in order)
+
+Each layer builds `FROM` the one below, so build base first:
+
+```bash
+cd docker/suitecrm-image
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile base build
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile bcgov build
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile advocase build
+```
+
+### 3. Run one layer
+
+All layers use port **8181** and share the same MariaDB/Redis, so run only
+one at a time. **Down the current layer before switching:**
+
+```bash
+# Full Advocase
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile advocase up -d
+
+# Switch to theme-only (BC Gov, no Advocase config)
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile advocase down
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile bcgov up -d
+
+# Switch to stock CRM base
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile bcgov down
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile base up -d
+```
+
+Open http://localhost:8181 and log in (SAML/IDIR where configured).
+Verify what is running:
+
+```bash
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile advocase exec suitecrm-advocase ls extensions/ public/extensions/
+# advocase: advocaseExt bcgovTheme defaultExt redisSession
+# bcgov:    bcgovTheme defaultExt redisSession
+# base:     defaultExt redisSession
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8181/   # expect 302
+```
+
+After first start of a new layer, warm the cache once so extension assets
+are copied to `public/extensions/`:
+
+```bash
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile advocase exec suitecrm-advocase php bin/console cache:warmup
+```
+
+### Theme-only usage
+
+To use just the BC Gov theme without Advocase (another team, a demo, a new
+BC Gov SuiteCRM): build/run the `bcgov` profile only, or take
+`extensions/bcgovTheme` alone into a stock SuiteCRM install. The two
+extensions are independent — neither references the other.
+
+## Upgrading SuiteCRM
+
+1. Bump the SuiteCRM version in `docker/suitecrm-image` (base layer) and
+   the image tags.
+2. Rebuild `bcgovTheme` and `advocaseExt` against a stock SuiteCRM-Core
+   checkout of the new version (step 1 above).
+3. Check `docker/advocase-image/patches/` — patches are explicit files that
+   must be re-reviewed each upgrade; they should fail loudly if upstream
+   changed underneath them.
+4. Build base → bcgov → advocase, run the SuiteCRM upgrade commands and
+   Quick Repair & Rebuild against a copy of the production database first.
+5. Visual check: header colour/font, login (SAML + Redis session), menus.
+
+Database: **MariaDB 11.8** is the newest vendor-supported version for
+SuiteCRM 8.10 (supported: 10.6, 10.11, 11.4, 11.8). Do not combine a move
+to MariaDB 13.x with a SuiteCRM upgrade — 13.x is not vendor-supported for
+8.10. Never downgrade an existing Galera cluster in place on the same PVCs;
+stand up a new cluster and migrate.
+
+## Troubleshooting
+
+- **`Bind for 127.0.0.1:8181 failed: port is already allocated`** — another
+  layer (or an orphan container from a renamed service) is still running.
+  Down it first; for orphans add `--remove-orphans`:
+  `docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile advocase down --remove-orphans`
+- **Container exits on first start, logs show `getaddrinfo for mariadb
+  failed`** — entrypoint ran before container DNS resolved. MariaDB/Redis
+  are healthy by then; recreate the app service:
+  `docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile bcgov up -d --force-recreate suitecrm-bcgov`
+- **Extension files present but theme not applied** — the SuiteCRM shell
+  loads an extension by fetching only `remoteEntry.js`; it never loads the
+  extension's `index.html`, so a stylesheet referenced only from there is
+  never requested. `bcgovTheme` therefore injects its own stylesheet
+  (`assets/bcgov-theme.css`) when its module loads. Check browser dev tools:
+  Network filter `bcgov` should show `bcgov-theme.css` 200, Console should
+  show the `[bcgovTheme]` marker. 404 = asset copy/cache problem; 200 but
+  stock colours = CSS selector touch-ups.
+- **Cache errors after deleting `cache/prod`** — don't delete the cache
+  while Apache is running; it races the warmer. Just run
+  `php bin/console cache:warmup` in the container.
+- **SAML login loop with Redis sessions** — Symfony's session handler must
+  be overridden by the `redisSession` extension; php.ini handler settings
+  alone are ignored by SuiteCRM 8.10's legacy bridge handler and the
+  authenticated session is lost. See docs/MIGRATION-8.10.4.md.
+
+## Repository layout
+
+```
+extensions/bcgovTheme/       BC Gov theme extension (source; build before Docker)
+extensions/advocaseExt/      Advocase config extension
+docker/suitecrm-image/       Layer 1: CRM base + compose.local.yaml (profiles)
+docker/bcgovtheme-image/     Layer 2: Dockerfile + legacy-subtheme/
+docker/advocase-image/       Layer 3: Dockerfile + custom/ + patches/
+docs/ARCHITECTURE.md         Layer contents and where changes belong
+docs/MIGRATION-8.10.4.md     8.6.2 → 8.10.4 migration notes
+helm/  openshift/            Deployment (see their READMEs)
+```
+
+## Known pending work
+
+- Dashboard widget headers/buttons/search still stock colours — extend
+  `bcgov-theme.css` selector scope.
+- BC Gov logo in the header — asset is in `bcgovTheme`, shell display pending.
+- 68 modified core Angular components from the old overlay still to triage
+  (styling → CSS, behaviour → extension override, obsolete → drop).
+- Patch list keep/drop decisions; `docker/advocase-image/patches/` is
+  currently empty.
+
+---
+
+# Operations (existing documentation)
+
 <h1>SuiteCRM Case Management System - Advocase</h1>
 
 Advocase is built on top of SuiteCRM, an open-source Customer Relationship Management (CRM) system. Advocase is a case management system built to support the Office for the Advocate for Service Quality (OASQ). The OASQ reports to the Minister of Social Development

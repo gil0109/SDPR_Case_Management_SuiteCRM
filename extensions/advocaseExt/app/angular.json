@@ -1,0 +1,125 @@
+{
+  "projects": {
+    "advocaseExt": {
+      "architect": {
+        "build": {
+          "builder": "ngx-build-plus:browser",
+          "configurations": {
+            "dev": {
+              "outputPath": "public/extensions/advocaseExt"
+            },
+            "production": {
+              "budgets": [
+                {
+                  "maximumError": "5mb",
+                  "maximumWarning": "2mb",
+                  "type": "initial"
+                },
+                {
+                  "maximumError": "10kb",
+                  "maximumWarning": "6kb",
+                  "type": "anyComponentStyle"
+                }
+              ],
+              "buildOptimizer": true,
+              "extraWebpackConfig": "extensions/advocaseExt/app/webpack.prod.config.js",
+              "extractLicenses": true,
+              "fileReplacements": [
+                {
+                  "replace": "extensions/advocaseExt/app/src/environments/environment.ts",
+                  "with": "extensions/advocaseExt/app/src/environments/environment.prod.ts"
+                }
+              ],
+              "namedChunks": true,
+              "optimization": true,
+              "outputHashing": "all",
+              "sourceMap": false,
+              "vendorChunk": false
+            }
+          },
+          "options": {
+            "aot": true,
+            "assets": [
+              "extensions/advocaseExt/app/src/assets"
+            ],
+            "commonChunk": false,
+            "extraWebpackConfig": "extensions/advocaseExt/app/webpack.config.js",
+            "index": "extensions/advocaseExt/app/src/index.html",
+            "main": "extensions/advocaseExt/app/src/main.ts",
+            "namedChunks": true,
+            "outputPath": "extensions/advocaseExt/public",
+            "polyfills": "extensions/advocaseExt/app/src/polyfills.ts",
+            "scripts": [],
+            "sourceMap": true,
+            "styles": [
+              "extensions/advocaseExt/app/src/styles.scss"
+            ],
+            "tsConfig": "extensions/advocaseExt/app/tsconfig.app.json"
+          }
+        },
+        "e2e": {
+          "builder": "@angular-devkit/build-angular:protractor",
+          "configurations": {
+            "production": {
+              "devServerTarget": "services:serve:production",
+              "protractorConfig": ""
+            }
+          },
+          "options": {
+            "devServerTarget": "services:serve",
+            "protractorConfig": "extensions/advocaseExt/app/e2e/protractor.conf.js"
+          }
+        },
+        "extract-i18n": {
+          "builder": "@angular-devkit/build-angular:extract-i18n",
+          "options": {
+            "buildTarget": "services:build"
+          }
+        },
+        "serve": {
+          "builder": "ngx-build-plus:dev-server",
+          "configurations": {
+            "production": {
+              "browserTarget": "services:build:production",
+              "extraWebpackConfig": "extensions/advocaseExt/app/webpack.prod.config.js"
+            }
+          },
+          "options": {
+            "browserTarget": "services:build",
+            "extraWebpackConfig": "extensions/advocaseExt/app/webpack.config.js",
+            "port": 3000
+          }
+        },
+        "test": {
+          "builder": "ngx-build-plus:karma",
+          "options": {
+            "assets": [
+              "extensions/advocaseExt/app/src/assets"
+            ],
+            "extraWebpackConfig": "extensions/advocaseExt/app/webpack.config.js",
+            "karmaConfig": "extensions/advocaseExt/app/karma.conf.js",
+            "main": "extensions/advocaseExt/app/src/test.ts",
+            "polyfills": "extensions/advocaseExt/app/src/polyfills.ts",
+            "scripts": [],
+            "styles": [
+              "extensions/advocaseExt/app/src/styles.scss"
+            ],
+            "tsConfig": "extensions/advocaseExt/app/tsconfig.spec.json"
+          }
+        }
+      },
+      "prefix": "app",
+      "projectType": "application",
+      "root": "extensions/advocaseExt",
+      "schematics": {
+        "@schematics/angular:component": {
+          "name": "",
+          "project": "",
+          "style": "scss"
+        }
+      },
+      "sourceRoot": "extensions/advocaseExt/app/src"
+    }
+  },
+  "version": 1
+}
