@@ -530,7 +530,7 @@ helm install -n <license plate>-<namespace> suitecrm ./helm/suitecrm -f /path/to
 
 # Theming
 
-Check the [BC Gov SuiteCRM Theme documentation](./bcgov-theme/README.md) and the [BC Gov SuiteCRM Docker image `Theming customizations`](./docker/suitecrm-image/README.md#theming-customizations) section to see how to apply the BC Gov SuiteCRM theme and/or theme the SuiteCRM application.
+See the three-layer build and theme documentation at the top of this README and in docs/ARCHITECTURE.md.
 
 # Maintenance
 
