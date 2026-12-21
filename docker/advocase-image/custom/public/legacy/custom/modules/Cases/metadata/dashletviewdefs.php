@@ -31,8 +31,13 @@
  * City/Region also added as search fields so users can filter by them
  * from the dashlet cog; no default filter is applied.
  *
- * Upgrade-safe: legacy custom/ metadata, read by stock CasesDashlet /
- * DashletGeneric. Studio (Cases -> Layouts -> SuiteCRM Dashlet) writes
+ * Upgrade-safe: legacy custom/ metadata, read by stock MyCasesDashlet /
+ * DashletGeneric. NOTE the $dashletData key must stay 'CasesDashlet'
+ * (module_dir . 'Dashlet'): DashletGeneric::loadCustomMetadata() looks
+ * up that exact key and overwrites columns/searchFields with it, so
+ * renaming the key to the class name (MyCasesDashlet) makes every
+ * column label blank. The alias at the end covers any other reader.
+ * Studio (Cases -> Layouts -> SuiteCRM Dashlet) writes
  * this same file, so an admin edit here wins over this shipped version
  * until the next image deploy overwrites custom/ — treat Studio edits
  * as changes to commit back to the repo.
@@ -156,3 +161,6 @@ $dashletData['CasesDashlet']['columns'] = array(
     'default' => false,
   ),
 );
+
+// advocase-dashletviewdefs-alias: class-name alias, see note above.
+$dashletData['MyCasesDashlet'] = $dashletData['CasesDashlet'];

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Build bcgovTheme + advocaseExt from source.
+# Build bcgovTheme + advocaseExt from source ON A WORKSTATION (optional).
+# Not needed to build/run the Docker images: each layer's Dockerfile now
+# compiles its extension in a Node builder stage. Use this only as a
+# quick local TypeScript check without a Docker build.
 # Run from repo root. Requires Node 22 + Corepack (Yarn 4.10.3)
 # and a stock SuiteCRM-Core v8.10.4 checkout for the Angular workspace.
 set -euo pipefail

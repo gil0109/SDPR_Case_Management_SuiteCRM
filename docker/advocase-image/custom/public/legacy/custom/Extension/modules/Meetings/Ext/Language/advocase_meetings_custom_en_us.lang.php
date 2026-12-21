@@ -26,3 +26,4 @@ $mod_strings['LBL_DATE_TIME'] = 'Date of Communication & Time';
 $mod_strings['LBL_CREATE_INVITEE'] = 'Create a New Contact';
 $mod_strings['LBL_CREATE_CONTACT'] = 'Create a New Contact';
 $mod_strings['LBL_ADD_INVITEE'] = 'Add Contacts';
+$mod_strings['LBL_COMMUNICATION_NOTES'] = 'Notes';

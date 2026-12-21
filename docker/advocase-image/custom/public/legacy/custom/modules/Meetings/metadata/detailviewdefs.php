@@ -99,7 +99,7 @@ array (
           0 => 
           array (
             'name' => 'description',
-            'label' => 'LBL_COMMUNICATION_NOTES',
+            'label' => 'LBL_DESCRIPTION',
           ),
           1 => '',
         ),

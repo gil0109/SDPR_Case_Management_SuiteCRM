@@ -12,7 +12,7 @@
  * handles those, insert-if-absent.
  *
  * Prod dashboard: "My Open Cases" + "My Activity Stream".
- *  - My Open Cases is the STOCK CasesDashlet (Cases LBL_HOMEPAGE_TITLE);
+ *  - My Open Cases is the STOCK MyCasesDashlet (Cases LBL_HOMEPAGE_TITLE);
  *    its columns/filter defaults come from
  *    custom/modules/Cases/metadata/dashletviewdefs.php.
  *  - My Activity Stream (SugarFeedDashlet) is added separately by stock
@@ -27,5 +27,5 @@
  * their choice is stored per user and this file never overrides it.
  */
 $defaultDashlets = array(
-    'CasesDashlet' => 'Cases',
+    'MyCasesDashlet' => 'Cases',
 );

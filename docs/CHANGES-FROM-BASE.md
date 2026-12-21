@@ -225,9 +225,10 @@ link `#255A90`, accent gold `#FCBA19`. Stock SuiteCRM purple is
   extension module **injects its own stylesheet** into the page when the
   shell loads it (console marker `[bcgovTheme]`).
 - **Where:** `extensions/bcgovTheme/` (source at repo root; built
-  `public/` is gitignored and reproduced by `scripts/build-extensions.sh`
-  — Node 22, Corepack Yarn 4.10.3, built inside a stock SuiteCRM-Core
-  checkout of the matching version).
+  `public/` is gitignored and built from source inside the Docker build
+  — a Node 22 builder stage in `docker/bcgovtheme-image/Dockerfile`
+  compiles it against a stock SuiteCRM-Core checkout of the matching
+  version; no Node/Yarn needed on the workstation).
 - **Why the injection trick:** the SuiteCRM shell loads an extension by
   fetching only `remoteEntry.js`; it never loads the extension's
   `index.html`, so Angular global styles (`styles.scss` output) are never
@@ -418,10 +419,17 @@ layer reverts to a stock-menu BC Gov CRM — that is intentional.
 - **No database schema changes** beyond the 31 vardef custom fields.
 - **No custom SAML code** — native bundle only.
 - **Built extension assets are not committed.** `extensions/*/public/` is
-  gitignored; `scripts/build-extensions.sh` reproduces it from source
-  (pinned Node 22 / Yarn 4.10.3, immutable install). CI must build
-  extensions before Docker images — see `docs/CI-TODO.md`; local builds
-  never push to Artifactory, CI is the only publisher.
+  gitignored and excluded from the Docker build context
+  (`.dockerignore`), so stale host-built output cannot leak into an
+  image. Each layer's Dockerfile compiles its extension from source in a
+  Node 22 builder stage (Corepack Yarn 4.10.3 pinned by stock
+  `package.json`, immutable install, stock SuiteCRM-Core checkout of the
+  matching version); only the built extension is copied into the final
+  image, Node/Yarn never ship. Plain version: building the images is now
+  just the three `docker compose ... build` commands — nothing to
+  install or run on the workstation first. `scripts/build-extensions.sh`
+  remains as an optional workstation check. Local builds never push to
+  Artifactory, CI is the only publisher — see `docs/CI-TODO.md`.
 
 ## Prod parity additions (2026-12-20)
 
@@ -842,3 +850,61 @@ Staff see BC Gov blue instead of salmon/purple on login button, top nav, search 
 ## All-screens BC Gov audit (2026-12-20)
 
 Staff see BC Gov blue/white/grey on login, dashboard, lists, filters, record and edit/create screens, subpanels, reports, knowledge base, admin, popups, dropdowns, date pickers and buttons. No purple, salmon or yellow leftovers. Layer: BC Gov theme (both BC Gov and Advocase). Upgrade risk: cosmetic only; if SuiteCRM renames a screen style, that screen may show stock colours until the selector is updated, nothing breaks.
+
+## Remaining gaps fix (2026-12-21)
+- Dashboard: My Open Cases now uses the stock 8.10.4 dashlet class
+  (MyCasesDashlet); existing blank dashlets are migrated by the seed.
+- Cases filter: compact panel code now actually runs (was wired to a
+  hook the shell never calls) — saved-filter section hidden, fields
+  stacked, Clear/Search at bottom, like prod.
+- No Insights button and record breadcrumb also now run.
+- Upgrade risk: cosmetic JS/CSS + seed/config only, no core overwrite;
+  if stock markup changes, stock UI returns.
+
+## Compact filter on all modules (2026-12-21)
+What staff see: Contacts, Knowledge Base, Communications, Calls and Reports filters now match Cases/OLD -- fields stacked one per row, Clear (white) / Search (dark blue) only. No saved-filter Name/Quick Filter/Order by column/Direction/Save section, no My/Open/Favorites toggles. Why: OLD (prod) filters have none of those; stock 8.10.4 shows them. Layer: advocaseExt CSS only, route-scoped, graceful fallback to stock if selectors change. Upgrade risk: low (cosmetic, no core overwrite).
+
+## Dashboard dashlet headers and arrows (2026-12-21)
+What staff see: My Open Cases column headings show again (Date
+Created / Subject / City for Case / Region for Case) and the dashlet
+page arrows show as << < > >> instead of black squares. Why: the
+dashlet metadata key must stay CasesDashlet (stock code looks up
+module name + Dashlet, not the MyCasesDashlet class name), and the
+dashboard styling was painting the arrow icon background black.
+Layer: Advocase legacy metadata + advocaseExt styling only, no core
+overwrite. Upgrade risk: low; if stock markup changes, stock UI
+returns.
+
+## Communication/Call record screens are the modern screen (2026-12-21)
+
+**What staff see:** opening a Communication (Meetings) or a Call now
+shows the same modern record screen as Cases/Contacts — breadcrumb,
+dark-blue **Edit** button, **Actions** dropdown, field panel, and a
+Relationships bar (Contacts/Users/Leads) — instead of the old-style
+classic page with a pale ACTIONS dropdown, no Edit button, all-caps
+labels with pencil icons, and collapsed grey subpanel bars under
+ALL/SALES/MARKETING/SUPPORT tabs. Field labels on record screens read
+title case ("Date of Communication", "Communication Notes") like old
+Advocase, not stock 8.10 ALL CAPS; OASQ/ASQ/CLBC/GSA stay uppercase.
+The Calls breadcrumb reads "Calls / name" (it wrongly said
+Communications). Reports deliberately stay on the classic screen:
+the modern one drops the report results/chart area.
+
+**Why:** stock 8.10.4 sets `record: false` for meetings/calls in
+`legacy.module_routing`, so they fell back to the classic iframe
+detail view; old Advocase showed the modern-style screen. The
+Communication Notes label also showed raw `LBL_COMMUNICATION_NOTES`
+because that string only existed in the old build's overwritten core
+language file, never in the extension language file.
+
+**Where:** `extensions/advocaseExt/config/services/module/module_routing.yaml`
+(full copy of stock 8.10.4 file — Symfony replaces the whole
+parameter — with only `meetings`/`calls` `record: true`);
+Meetings `detailviewdefs.php` Notes label now `LBL_DESCRIPTION`
+(already "Communication Notes") and `LBL_COMMUNICATION_NOTES = 'Notes'`
+added to the Meetings extension language file;
+`installAdvocaseRecordLabels()` in advocaseExt for title-case labels.
+
+**Upgrade risk:** ⚠️ re-copy stock `module_routing.yaml` on upgrade
+and re-apply the two `record: true` lines; label rewrite stops
+matching harmlessly if stock selectors change.

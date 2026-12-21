@@ -101,13 +101,17 @@ it's base.
 ## Build mechanics
 
 - Extension source lives at repo root (`extensions/`) so it is reusable
-  and CI-friendly. Extensions are built with Yarn 4.10.3 (Corepack) in a
-  stock SuiteCRM-Core checkout of the matching version
-  (`yarn merge-angular-json`, `yarn build:extension <name>`), producing
-  `public/remoteEntry.js` + assets. CI builds extensions before Docker;
-  hashed built assets are not committed as source.
+  and CI-friendly. Each layer's Dockerfile compiles its extension from
+  source in a Node 22 builder stage (Yarn 4.10.3 via Corepack, stock
+  SuiteCRM-Core checkout of the matching version downloaded by the
+  builder, `yarn merge-angular-json`, `yarn build:extension <name>`),
+  producing `public/remoteEntry.js` + assets. No host Node/Yarn and no
+  separate CI extension step; hashed built assets are not committed as
+  source and host-built `extensions/*/public/` is excluded from the
+  build context (`.dockerignore`) so it cannot leak into an image.
 - Docker build context for layers 2–3 is the repo root; Dockerfiles copy
-  the built extension to both `/suitecrm/extensions/<name>` and
+  the built extension from the builder stage to both
+  `/suitecrm/extensions/<name>` and
   `/opt/suitecrm/build-files/suitecrm/extensions/<name>` (the entrypoint
   copies `build-files` over `/` on every start), plus pre-copy
   `public/extensions/<name>` so assets work before cache warmup.
@@ -128,7 +132,7 @@ instead of re-diffing the old 307-file overlay. Honest breakdown:
 
 | Piece | Survives upgrade? | What to do |
 |---|---|---|
-| Extensions (`bcgovTheme`, `advocaseExt`, `redisSession`) | ✅ Supported mechanism | Rebuild against new stock checkout (`scripts/build-extensions.sh`); compile errors surface immediately |
+| Extensions (`bcgovTheme`, `advocaseExt`, `redisSession`) | ✅ Supported mechanism | Bump `SUITECRM_VERSION` in the layer Dockerfiles; the builder stage recompiles against the new stock checkout and compile errors fail the Docker build |
 | Extension config YAMLs (menus, buttons, tab limits) | ✅ | Rebuild; spot-check menus after |
 | Legacy `custom/` (fields, layouts, language, listviewdefs) | ✅ Upgrader preserves it | Quick Repair & Rebuild; check custom fields still render |
 | Docker layers + PHP pin | ✅ Ours to bump | Bump SuiteCRM/PHP pins deliberately; PHP security releases mean rebuild, not just re-pull |

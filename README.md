@@ -34,42 +34,20 @@ and [docs/MIGRATION-8.10.4.md](docs/MIGRATION-8.10.4.md) for the
 
 ## Quick start (local, WSL)
 
-Prerequisites: Docker with Compose, Node 20+ with Corepack (for extension
-builds), a `.env` file in `docker/suitecrm-image/` (database, SAML and session
-settings — never commit real secrets).
+Prerequisites: Docker with Compose, and a `.env` file in
+`docker/suitecrm-image/` (database, SAML and session settings — never
+commit real secrets). **No Node/Yarn on your machine**: the `bcgovTheme`
+and `advocaseExt` extensions are compiled from source inside the Docker
+build (multi-stage Dockerfiles), against a stock SuiteCRM-Core checkout
+of the matching version that the builder stage downloads itself.
 
-### 1. Build the extensions (only when extension source changes)
+### 1. Build the images (in order)
 
-Extensions cannot be built inside the SuiteCRM image (no Node/yarn there).
-Build them in a stock SuiteCRM-Core checkout of the matching version:
-
-```bash
-git clone --branch v8.10.4 --depth 1 https://github.com/salesagility/SuiteCRM-Core.git suitecrm-8104-src
-cd suitecrm-8104-src
-corepack enable            # project pins yarn@4.10.3 via packageManager
-yarn --version             # must print 4.10.3, not 1.22.x
-cp -r /path/to/this/repo/extensions/bcgovTheme extensions/
-cp -r /path/to/this/repo/extensions/advocaseExt extensions/
-yarn install
-yarn merge-angular-json
-yarn build:extension bcgovTheme
-yarn build:extension advocaseExt
-ls extensions/bcgovTheme/public/assets/bcgov-theme.css
-ls extensions/bcgovTheme/public/remoteEntry.js extensions/advocaseExt/public/remoteEntry.js
-```
-
-Then copy the built extensions back into this repo at `extensions/`
-(source + built `public/`). In CI this step runs before the Docker builds;
-hashed built assets are build output, not source.
-
-> Yarn gotcha: a globally installed Yarn 1.x (e.g. `/usr/local/bin/yarn`)
-> shadows Corepack's shim and the build refuses to run. Remove it
-> (`sudo rm /usr/local/bin/yarn && hash -r`), then `yarn --version`
-> should print `4.10.3`.
-
-### 2. Build the images (in order)
-
-Each layer builds `FROM` the one below, so build base first:
+Each layer builds `FROM` the one below, so build base first. The bcgov
+and advocase builds compile their extension in a throwaway Node builder
+stage; the first build downloads dependencies and takes a few minutes,
+later builds reuse the cached layers and only recompile the extension
+whose source changed:
 
 ```bash
 cd docker/suitecrm-image
@@ -77,6 +55,10 @@ docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile 
 docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile bcgov build
 docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile advocase build
 ```
+
+(`scripts/build-extensions.sh` still exists for building the extensions
+on a workstation — e.g. to check a TypeScript change quickly — but it is
+no longer part of building or running the images.)
 
 ### 3. Run one layer
 
@@ -125,8 +107,11 @@ extensions are independent — neither references the other.
 
 1. Bump the SuiteCRM version in `docker/suitecrm-image` (base layer) and
    the image tags.
-2. Rebuild `bcgovTheme` and `advocaseExt` against a stock SuiteCRM-Core
-   checkout of the new version (step 1 above).
+2. Bump `SUITECRM_VERSION` in `docker/bcgovtheme-image/Dockerfile` and
+   `docker/advocase-image/Dockerfile` to the new version — the builder
+   stage then compiles `bcgovTheme`/`advocaseExt` against a stock
+   SuiteCRM-Core checkout of that version, and compile errors fail the
+   Docker build.
 3. Check `docker/advocase-image/patches/` — patches are explicit files that
    must be re-reviewed each upgrade; they should fail loudly if upstream
    changed underneath them.

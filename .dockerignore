@@ -1,0 +1,8 @@
+# Build context for the bcgov/advocase layers is the repo root.
+# Keep the context small and make sure stale host-built extension output
+# can never leak into an image: extensions are built from source inside
+# Docker (see docker/bcgovtheme-image/Dockerfile).
+.git
+**/node_modules
+extensions/*/public/
+*.zip

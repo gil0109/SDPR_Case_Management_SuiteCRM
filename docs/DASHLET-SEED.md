@@ -18,8 +18,8 @@ From `custom/Extension/modules/Cases/Ext/Vardefs/advocase_cases_custom.php`
 
 ## Stock mechanism
 
-- **Dashlet class**: stock `CasesDashlet`
-  (`modules/Cases/Dashlets/CasesDashlet/CasesDashlet.php`, extends
+- **Dashlet class**: stock `MyCasesDashlet`
+  (`modules/Cases/Dashlets/MyCasesDashlet/MyCasesDashlet.php`, extends
   `DashletGeneric`), title "My Open Cases" from Cases
   `LBL_HOMEPAGE_TITLE`. Discovered via the legacy dashlet cache
   (`cache/dashlets/`, rebuilt by Admin → Repair → Quick Repair and
@@ -27,7 +27,7 @@ From `custom/Extension/modules/Cases/Ext/Vardefs/advocase_cases_custom.php`
   `custom/modules/Home/Dashlets/<Name>/` with `.meta.php`, but none is
   needed here — a custom class would only add upgrade surface.
 - **Dashlet metadata**: `custom/modules/Cases/metadata/dashletviewdefs.php`
-  (`$dashletData['CasesDashlet']['searchFields'|'columns']`) overrides
+  (`$dashletData['CasesDashlet']['searchFields'|'columns']` -- key is module_dir.'Dashlet', not the class name; renaming it blanks the column labels) overrides
   stock metadata; Studio → Cases → Layouts → SuiteCRM Dashlet writes
   this file. The repo already had a Studio version (City/Region
   present but `default => false`, status default = the three open
@@ -41,7 +41,7 @@ From `custom/Extension/modules/Cases/Ext/Vardefs/advocase_cases_custom.php`
   unaffected. Stock `modules/Home/index.php` additionally forces
   `SugarFeedDashlet` ("My Activity Stream") into column 1 regardless
   of `$defaultDashlets` — hence Advocase default is just
-  `['CasesDashlet' => 'Cases']` and Activity Stream comes free.
+  `['MyCasesDashlet' => 'Cases']` and Activity Stream comes free.
   (Local stock dashboard showing Activity Stream alongside
   Calls/Communications/Opportunities corroborates the forcing.)
 - **Per-user storage**: `user_preferences`, `category='Home'`,
@@ -62,8 +62,8 @@ From `custom/Extension/modules/Cases/Ext/Vardefs/advocase_cases_custom.php`
 ## Precedence (highest wins)
 
 1. Per-user Home preferences (cog edits, drag/drop, Add Dashlets) —
-   seed never overwrites a user who has CasesDashlet.
-2. Seed insert-if-absent for existing users without CasesDashlet
+   seed never overwrites a user who has MyCasesDashlet.
+2. Seed insert-if-absent for existing users without MyCasesDashlet
    (adds only; preserves the rest of their layout).
 3. `custom/modules/Home/dashlets.php` default (new/reset users).
 4. Stock `$defaultDashlets` + forced SugarFeed (no custom file).

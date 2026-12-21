@@ -17,6 +17,10 @@ export class ExtensionModule {
         this.installAdvocaseDashboardFinal();
         this.installAdvocaseAllFixV2();
         this.installAdvocaseReportsLinksFix(); // advocase-reports-links-fix advocase-reports-hash-route-v4 advocase-reports-route-v3 // advocase-all-fix-v2
+        this.installAdvocaseOldUxParity();
+        this.installAdvocaseBreadcrumbPagination();
+        this.installAdvocaseCasesFilterCompact();
+        this.installAdvocaseRecordLabels();
     }
 
     init(): void {
@@ -31,6 +35,7 @@ export class ExtensionModule {
     this.installAdvocaseOldUxParity();
     this.installAdvocaseBreadcrumbPagination();
     this.installAdvocaseCasesFilterCompact();
+    this.installAdvocaseRecordLabels();
     }
 
     // Advocase layer sits on top of bcgovTheme: same BC Gov theme, but the
@@ -940,9 +945,18 @@ export class ExtensionModule {
                     }));
                     panel.querySelectorAll('.pagination td *')
                         .forEach((el) => set(el, {
-                            'color': '#1a1a1a', 'fill': '#1a1a1a',
+                            'color': '#1a1a1a',
                             'visibility': 'visible', 'opacity': '1'
                         }));
+                    // advocase-pagination-arrows: fill only the arrow
+                    // paths. Filling every SVG node also filled the
+                    // icon background <rect>, painting a black square
+                    // over the arrow.
+                    panel.querySelectorAll(
+                        '.pagination svg path, .pagination svg polygon')
+                        .forEach((el) => set(el, {'fill': '#1a1a1a'}));
+                    panel.querySelectorAll('.pagination svg rect')
+                        .forEach((el) => set(el, {'fill': '#f5f5f5'}));
                     panel.querySelectorAll('.pagination img')
                         .forEach((el) => set(el, {
                             'filter': 'invert(0.85)', 'opacity': '1',
@@ -1324,6 +1338,8 @@ export class ExtensionModule {
     }
 
   private installAdvocaseOldUxParity(): void {
+    if ((window as any).__advocaseOldUx) { return; }
+    (window as any).__advocaseOldUx = true;
     const hide = (): void => {
       document.querySelectorAll('button, a').forEach((el) => {
         const text = (el.textContent || '').trim();
@@ -1351,9 +1367,11 @@ export class ExtensionModule {
   }
 
   private installAdvocaseBreadcrumbPagination(): void {
+    if ((window as any).__advocaseBreadcrumb) { return; }
+    (window as any).__advocaseBreadcrumb = true;
     const labels: Record<string, string> = {
       cases: 'Cases', contacts: 'Contacts', meetings: 'Communications',
-      calls: 'Communications', reports: 'Reports',
+      calls: 'Calls', reports: 'Reports',
       'knowledge-base': 'Knowledge Base', home: 'Home'
     };
     const moduleLabel = (): string => {
@@ -1456,8 +1474,10 @@ export class ExtensionModule {
   private installAdvocaseCasesFilterCompact(): void {
     if (typeof document === 'undefined') { return; }
     const syncRoute = (): void => {
-      const onCases = /^#\/cases(\/|\?|$)/.test(window.location.hash);
+      const onCases = /^#\/(cases|contacts|knowledge-base|meetings|calls|reports)(\/|\?|$)/.test(window.location.hash);
       document.body.classList.toggle('advocase-cases-route', onCases);
+      document.body.classList.toggle('advocase-filter-wide',
+        /^#\/(contacts|knowledge-base|meetings|calls|reports)(\/|\?|$)/.test(window.location.hash));
     };
     syncRoute();
     window.addEventListener('hashchange', syncRoute);
@@ -1467,19 +1487,22 @@ export class ExtensionModule {
     const s = 'body.advocase-cases-route .filter-panel';
     style.textContent = [
       // No saved-filter name/save grid, no My Filters, no
-      // My/Open/Favorites special grid (Cases only, like prod)
+      // My/Open/Favorites special grid (all modules, like prod/OLD)
       s + ' scrm-record-grid,' + s + ' .filter-select,' +
-        s + ' .special-field-grid{display:none!important;}',
+        s + ' .special-field-grid,' + s + ' .quick-filter-options,' +
+        s + ' .saved-filters{display:none!important;}',
       // Compact panel: narrower, tight padding, little scrolling
       '@media (min-width:992px){body.advocase-cases-route ' +
-        'scrm-panel.filter-panel{width:min(360px,92vw)!important;' +
+        'scrm-panel:has(> .filter-panel){width:min(360px,92vw)!important;' +
         'max-height:calc(100vh - 96px)!important;}}',
+      '@media (min-width:992px){body.advocase-filter-wide ' +
+        'scrm-panel:has(> .filter-panel){width:min(480px,92vw)!important;}}',
       s + ' .card-header{padding:.6rem 1rem!important;}',
       s + ' .card-body,' + s + ' .filter-body{padding:.6rem 1rem!important;}',
       // Fields stacked one per row, small gaps
-      s + ' scrm-field-grid .row{flex-direction:column!important;' +
+      s + ' scrm-field-grid .form-row,' + s + ' scrm-field-grid .row{display:block!important;' +
         'margin:0 0 .55rem 0!important;}',
-      s + ' scrm-field-grid [class*="col-"]{max-width:100%!important;' +
+      s + ' scrm-field-grid .col,' + s + ' scrm-field-grid [class*="col-"]{max-width:100%!important;' +
         'flex:0 0 100%!important;width:100%!important;padding:0!important;}',
       s + ' label{font-size:.85rem!important;margin-bottom:.2rem!important;}',
       s + ' input,' + s + ' .p-multiselect,' + s + ' .form-control{' +
@@ -1499,5 +1522,52 @@ export class ExtensionModule {
         'border:1px solid #013366!important;}'
     ].join('\n');
     document.head.appendChild(style);
+    const polish = (): void => {
+      document.querySelectorAll('input').forEach((el) => {
+        const inp = el as HTMLInputElement;
+        if (!inp.placeholder && inp.closest('.global-search,scrm-global-search,header,.top-nav,nav')) {
+          inp.placeholder = 'Search...';
+        }
+      });
+    };
+    polish();
+    new MutationObserver(polish).observe(document.body,
+      { childList: true, subtree: true });
+  }
+
+  // Record screens: stock 8.10 renders field labels ALL CAPS
+  // ("DATE OF COMMUNICATION"); OLD Advocase showed title case
+  // ("Date of Communication"). CSS text-transform cannot fix this
+  // (capitalize leaves the other letters uppercase), so rewrite the
+  // label text. Acronyms staff know stay uppercase. Only all-caps
+  // labels are touched, each once (data flag), so inline editing and
+  // already-correct labels are untouched. If stock selectors change
+  // on upgrade this simply stops matching and labels stay stock.
+  private installAdvocaseRecordLabels(): void {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') {
+      return;
+    }
+    if ((window as any).__advocaseRecordLabels) { return; }
+    (window as any).__advocaseRecordLabels = true;
+    const keep = new Set(['OASQ', 'ASQ', 'CLBC', 'GSA', 'ID', 'KB']);
+    const polish = (): void => {
+      document.querySelectorAll(
+        '.field-layout-field-label-wrapper label, .panel-title .title'
+      ).forEach((el) => {
+        const node = el as HTMLElement;
+        if (node.dataset.advocaseLabel) { return; }
+        const text = (node.textContent || '').trim();
+        if (!text || text !== text.toUpperCase() || !/[A-Z]/.test(text)) { return; }
+        node.dataset.advocaseLabel = '1';
+        node.textContent = text.split(/(\s+)/).map((word) =>
+          keep.has(word.replace(/[^A-Z]/g, ''))
+            ? word
+            : word.charAt(0) + word.slice(1).toLowerCase()
+        ).join('');
+      });
+    };
+    polish();
+    new MutationObserver(polish).observe(document.body,
+      { childList: true, subtree: true });
   }
 }

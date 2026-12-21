@@ -195,6 +195,15 @@ STOCK_PATHS="$(first_file \
   "$STOCK/config/services/themes/image_paths.yaml" \
   "$STOCK/core/backend/config/services/themes/image_paths.yaml")"
 diff_check "$OUR_PATHS" "$STOCK_PATHS" "image_paths.yaml" 'extensions/bcgovTheme'
+
+# module_routing.yaml: full copy of stock, only meetings/calls
+# record: true (modern Communication/Call record screens). Any other
+# diff vs stock means upstream changed routing -- re-copy and re-apply.
+OUR_ROUTING="$REPO/extensions/advocaseExt/config/services/module/module_routing.yaml"
+STOCK_ROUTING="$(first_file \
+  "$STOCK/config/services/module/module_routing.yaml" \
+  "$STOCK/core/backend/config/services/module/module_routing.yaml")"
+diff_check "$OUR_ROUTING" "$STOCK_ROUTING" "module_routing.yaml" 'record: (true|false)|^#'
 echo
 
 # ---------------------------------------------------------------- patches
@@ -293,8 +302,8 @@ if [ -f "$DV" ]; then
     && ok "Cases city/region vardefs present in repo custom Extension" \
     || warn "Cases city/region vardefs not found in repo (dashlet columns would be empty)"
 else warn "Cases dashletviewdefs.php missing (My Open Cases columns revert to stock)"; fi
-in_stock "CasesDashlet" && ok "stock CasesDashlet class present" \
-  || warn "CasesDashlet not found upstream -- dashlet mechanism changed"
+in_stock "MyCasesDashlet" && ok "stock MyCasesDashlet class present" \
+  || warn "MyCasesDashlet not found upstream -- dashlet mechanism changed"
 [ -f "$CUSTOM/modules/Home/dashlets.php" ] \
   && ok "Home dashlets.php default dashboard override present" \
   || warn "Home dashlets.php missing (new users get stock dashboard)"

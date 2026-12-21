@@ -5,8 +5,8 @@
  *
  * HOW SUITECRM 8.10.4 STORES THIS (legacy Home dashlets, no Angular
  * dashlet, no core patch):
- *   - Stock dashlet class: CasesDashlet
- *     (public/legacy/modules/Cases/Dashlets/CasesDashlet/), titled
+ *   - Stock dashlet class: MyCasesDashlet
+ *     (public/legacy/modules/Cases/Dashlets/MyCasesDashlet/), titled
  *     "My Open Cases" by Cases LBL_HOMEPAGE_TITLE. Its available
  *     columns / filter defaults come from
  *     custom/modules/Cases/metadata/dashletviewdefs.php (Advocase
@@ -27,10 +27,10 @@
  *     filters (searchField name => value/list).
  *
  * WHAT THIS SCRIPT DOES (default, no --force):
- *   - User has a Home row with a CasesDashlet already (prod users,
+ *   - User has a Home row with a MyCasesDashlet already (prod users,
  *     anyone who customised)  -> untouched. User/admin choices win;
  *     re-running never reverts them, redeploys are no-ops.
- *   - User has a Home row without CasesDashlet (e.g. fresh local
+ *   - User has a Home row without MyCasesDashlet (e.g. fresh local
  *     install that materialised stock My Calls / My Communications /
  *     My Top Open Opportunities) -> adds ONE My Open Cases dashlet at
  *     the top of page 1, column 0. Everything else — other dashlets,
@@ -52,7 +52,7 @@
  * Columns: date_entered, name, advocase_case_city_c,
  * advocase_case_region_c. displayRows=10. If prod differs (custom
  * statuses, all-users instead of my-items, row count, sort), change
- * advocaseCasesDashletOptions() below + dashletviewdefs.php together.
+ * advocaseMyCasesDashletOptions() below + dashletviewdefs.php together.
  *
  * CACHE: user preferences are cached per user
  * ('app-metadata-user-preferences-<userId>', APCu in Apache, no TTL —
@@ -87,7 +87,7 @@
 /* ------------------------------------------------------------------ */
 
 /** Options for the seeded My Open Cases dashlet. See ASSUMED FILTER. */
-function advocaseCasesDashletOptions(): array
+function advocaseMyCasesDashletOptions(): array
 {
     return [
         'filters' => [
@@ -110,13 +110,13 @@ function advocaseCasesDashletOptions(): array
     ];
 }
 
-function advocaseCasesDashlet(): array
+function advocaseMyCasesDashlet(): array
 {
     return [
-        'className' => 'CasesDashlet',
+        'className' => 'MyCasesDashlet',
         'module' => 'Cases',
-        'fileLocation' => 'modules/Cases/Dashlets/CasesDashlet/CasesDashlet.php',
-        'options' => advocaseCasesDashletOptions(),
+        'fileLocation' => 'modules/Cases/Dashlets/MyCasesDashlet/MyCasesDashlet.php',
+        'options' => advocaseMyCasesDashletOptions(),
     ];
 }
 
@@ -139,7 +139,7 @@ function advocaseDefaultHomePrefs(): array
     $streamId = advocaseGuid();
     return [
         'dashlets' => [
-            $casesId => advocaseCasesDashlet(),
+            $casesId => advocaseMyCasesDashlet(),
             $streamId => advocaseActivityStreamDashlet(),
         ],
         'pages' => [
@@ -163,10 +163,10 @@ function advocaseGuid(): string
     return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($b), 4));
 }
 
-function homePrefsHasCasesDashlet(array $prefs): bool
+function homePrefsHasMyCasesDashlet(array $prefs): bool
 {
     foreach (($prefs['dashlets'] ?? []) as $dashlet) {
-        if (is_array($dashlet) && ($dashlet['className'] ?? null) === 'CasesDashlet') {
+        if (is_array($dashlet) && ($dashlet['className'] ?? null) === 'MyCasesDashlet') {
             return true;
         }
     }
@@ -179,10 +179,24 @@ function homePrefsHasCasesDashlet(array $prefs): bool
  * formed pages/columns so a hand-edited preference row is repaired
  * minimally instead of discarded.
  */
-function homePrefsAddCasesDashlet(array $prefs): array
+function homePrefsAddMyCasesDashlet(array $prefs): array
 {
-    if (homePrefsHasCasesDashlet($prefs)) {
-        return [$prefs, false, 'already has CasesDashlet'];
+    // Migrate broken pre-fix prefs (class CasesDashlet does not exist
+    // in stock 8.10.4, dashlet rendered blank) to MyCasesDashlet.
+    $migrated = false;
+    foreach (($prefs['dashlets'] ?? []) as $id => $dashlet) {
+        if (is_array($dashlet) && ($dashlet['className'] ?? null) === 'CasesDashlet') {
+            $prefs['dashlets'][$id]['className'] = 'MyCasesDashlet';
+            $prefs['dashlets'][$id]['fileLocation'] =
+                'modules/Cases/Dashlets/MyCasesDashlet/MyCasesDashlet.php';
+            $migrated = true;
+        }
+    }
+    if ($migrated) {
+        return [$prefs, true, 'migrated CasesDashlet to MyCasesDashlet'];
+    }
+    if (homePrefsHasMyCasesDashlet($prefs)) {
+        return [$prefs, false, 'already has MyCasesDashlet'];
     }
     if (!isset($prefs['dashlets']) || !is_array($prefs['dashlets'])) {
         $prefs['dashlets'] = [];
@@ -213,7 +227,7 @@ function homePrefsAddCasesDashlet(array $prefs): array
     }
 
     $guid = advocaseGuid();
-    $prefs['dashlets'][$guid] = advocaseCasesDashlet();
+    $prefs['dashlets'][$guid] = advocaseMyCasesDashlet();
     array_unshift(
         $prefs['pages'][$firstPage]['columns'][$firstColumn]['dashlets'],
         $guid
@@ -375,7 +389,7 @@ function seedAdvocaseDashboardMain(array $argv): int
     if (in_array('--help', $argv, true) || in_array('-h', $argv, true)) {
         echo "Usage: php seed-advocase-dashboard.php [--dry-run] [--force] [--check-config]\n"
             . "  (default)      add My Open Cases to users whose Home dashboard lacks it;\n"
-            . "                 users with CasesDashlet or no Home row are untouched\n"
+            . "                 users with MyCasesDashlet or no Home row are untouched\n"
             . "  --force        reset every user to My Open Cases + My Activity Stream\n"
             . "  --dry-run      report only, write nothing\n"
             . "  --check-config print DB config source/target (no password), then exit\n";
@@ -512,7 +526,7 @@ function seedAdvocaseDashboardMain(array $argv): int
             continue;
         }
 
-        [$newPrefs, $changed, $reason] = homePrefsAddCasesDashlet($prefs);
+        [$newPrefs, $changed, $reason] = homePrefsAddMyCasesDashlet($prefs);
         if (!$changed) {
             $counts['already']++;
             echo "Skip {$label}: {$reason} — leaving untouched\n";
