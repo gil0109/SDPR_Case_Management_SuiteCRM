@@ -69,12 +69,18 @@ parameters:
         type: create
         module: contacts
       -
-        name: Create
+        # Reports (AOR_Reports) is classic-only (record: false in stock
+        # module_routing): no Angular create/edit route exists, so use
+        # the explicit legacy action. ./reports/edit falls through
+        # to the classic view -> index.php?module=AOR_Reports&
+        # action=EditView, the stock report builder. Do not change
+        # back to ./reports/edit (dead click) or ./reports/create.
+        name: Create_Report
         labelKey: LNK_NEW_RECORD
         url: ./reports/edit
         params:
           return_module: AOR_Reports
-          return_action: DetailView
+          return_action: index
         icon: plus
         type: create
         module: reports

@@ -15,7 +15,8 @@ export class ExtensionModule {
         this.installAdvocaseListProdLook();
         this.installAdvocaseFilterProdLook();
         this.installAdvocaseDashboardFinal();
-        this.installAdvocaseAllFixV2(); // advocase-all-fix-v2
+        this.installAdvocaseAllFixV2();
+        this.installAdvocaseReportsLinksFix(); // advocase-reports-links-fix advocase-reports-hash-route-v4 advocase-reports-route-v3 // advocase-all-fix-v2
     }
 
     init(): void {
@@ -997,6 +998,60 @@ export class ExtensionModule {
 
     // All-fix v2 (2026-12-20). Advocase only: Export above table,
     // normal tick checkbox, Add Dashlets modal, dropdown item gone.
+    // Reports links fix (2026-12-21). Advocase only.
+    // Reports (AOR_Reports) is classic-only (record: false); its
+    // Create/View/Import links and Create > Create Report resolve to
+    // no Angular route and clicks do nothing. Intercept those clicks
+    // (capture phase, before Angular) and send them to the shell
+    // hash route /#/<module>/<action>, which loads the
+    // legacy screen in the classic iframe (stock toLegacy builds
+    // ./legacy/index.php?module=AOR_Reports&action=...).
+    private installAdvocaseReportsLinksFix(): void {
+        if (typeof document === 'undefined') { return; }
+        const w = window as any;
+        if (w.__advocaseReportsLinksFix) { return; }
+        w.__advocaseReportsLinksFix = true;
+        document.addEventListener('click', (event: Event) => {
+            const target = event.target as HTMLElement;
+            const link = target.closest ?
+                target.closest('a, button, [role="menuitem"]') as HTMLElement : null;
+            if (!link) { return; }
+            const href = (link.getAttribute('href') || '').toLowerCase();
+            const text = (link.textContent || '').trim().toLowerCase();
+            const isReports = href.indexOf('reports') !== -1 ||
+                href.indexOf('aor_reports') !== -1 ||
+                text === 'create report';
+            if (!isReports) { return; }
+            let dest = '';
+            if (text === 'create report' || text === 'create' ||
+                href.indexOf('editview') !== -1 ||
+                /\/reports\/(edit|create)(\?|$)/.test(href)) {
+                dest = '#/reports/edit' +
+                    '?return_module=AOR_Reports&return_action=index';
+            } else if (href.indexOf('import') !== -1 || text === 'import') {
+                dest = '#/import/step1?import_module=AOR_Reports' +
+                    '&return_module=AOR_Reports&return_action=index';
+            } else if (text === 'view' || text === 'view reports' ||
+                /\/reports\/(index|list)?(\?|$)/.test(href)) {
+                dest = '#/reports';
+            }
+            if (!dest) { return; }
+            event.preventDefault();
+            event.stopPropagation();
+            // Hash navigation only: a full-page /reports/... address
+            // has no server route and gets rewritten to
+            // /legacy/legacy/... (404). The hash route loads the
+            // classic screen in the shell iframe
+            // (legacy/index.php?module=AOR_Reports&action=EditView).
+            if (window.location.hash === dest) {
+                window.location.hash = '#/home';
+                setTimeout(() => { window.location.hash = dest; }, 50);
+            } else {
+                window.location.hash = dest;
+            }
+        }, true);
+    }
+
     private installAdvocaseAllFixV2(): void {
         if (typeof document === 'undefined') { return; }
         if (!document.getElementById('advocase-all-fix-v2')) {

@@ -705,3 +705,71 @@ What staff see: nothing new -- this repairs the build so the v3 white dropdowns 
 - **Why:** the red X is stock SuiteCRM's checkbox image, replaced here with a tick. The popup previously only showed "Loading" because the button loaded the dashlet list into a popup that was never opened; it now opens the stock popup the stock way, which loads the list. The menu item also could not be hidden before because stock renders it as a button input rather than a link; it is now taken out of the menu entirely.
 - **Layer:** Advocase only (`advocaseExt`). The BC Gov-only version is unchanged. No core files changed.
 - **Upgrade risk:** cosmetic only. If stock dashboard/list markup changes, the stock look returns and everything still works.
+
+## Create Report opens the classic report builder (21 Dec 2026)
+
+- What staff see: Create > Create Report opens the report builder
+  screen. Before this fix, clicking it did nothing.
+- Why: Reports is an old-style (classic) screen in SuiteCRM 8.10.4,
+  unlike Cases or Contacts. The Create menu was pointing at the
+  new-style edit address, which does not exist for Reports. It now
+  points at the classic report builder address, and saving or
+  cancelling returns to the reports list.
+- Where: Advocase layer only
+  (`extensions/advocaseExt/config/services/ui/quick_actions.yaml`).
+  BC Gov and base layers keep stock behaviour.
+- Upgrade risk: low. If a future SuiteCRM gives Reports a new-style
+  create screen, change this one address back and re-test.
+
+## Reports links open the classic screens (21 Dec 2026)
+
+- What staff see: Create > Create Report and the Reports menu
+  (Create / View / Import) now open. Before, clicking them did
+  nothing; every other module worked.
+- Why: Reports is an old-style (classic) screen with no new-style
+  page, so its menu links pointed nowhere. Advocase now sends
+  Reports clicks to the classic screens inside the normal shell.
+- Where: Advocase layer only (advocaseExt click handler +
+  quick_actions address). BC Gov/base unchanged.
+- Upgrade risk: low; cosmetic routing fallback. If a future
+  SuiteCRM gives Reports new-style pages, remove the handler.
+
+## Reports route correction (21 Dec 2026)
+
+- What staff see: Create Report / Reports Create / Import open the
+  classic screens inside the normal shell. The previous fix could
+  land on a 404 page with "legacy" twice in the address.
+- Why: the shell address for a classic screen is /reports/EditView;
+  SuiteCRM adds the single "legacy" part itself for the inner frame.
+- Where: Advocase layer only. BC Gov/base unchanged.
+- Upgrade risk: low; routing fallback only.
+
+## Reports links use the in-app address (21 Dec 2026)
+
+- What staff see: Create > Create Report and the Reports menu
+  (Create / View / Import) open the classic Reports screens inside
+  the normal shell, with the top bar still visible. No more blank
+  page or 404 with "legacy" twice in the address.
+- Why: SuiteCRM addresses for classic screens live after the "#"
+  in the address bar. The previous fix used a plain web address,
+  which SuiteCRM's server kept rewriting by adding "legacy/".
+  Advocase now navigates the in-app way, and SuiteCRM loads the
+  old-style Reports screen in its frame as designed.
+- Where: Advocase layer only (advocaseExt click handler +
+  quick_actions address). BC Gov/base unchanged.
+- Upgrade risk: low; routing fallback only. If a future SuiteCRM
+  gives Reports new-style pages, remove the handler.
+
+## Create Report page opens (21 Dec 2026)
+
+- What staff see: Create > Create Report opens the report builder.
+  Before, the address was right but the page was blank, with no
+  error; View and Import already worked.
+- Why: an old Advocase layout file for Reports pointed at a header
+  template that no longer exists in SuiteCRM 8.10.4, so the classic
+  screen failed silently. Advocase now uses the standard header,
+  like stock SuiteCRM; the report fields and footer are unchanged.
+- Where: Advocase layer only (custom AOR_Reports editviewdefs).
+  BC Gov/base unchanged. The v4 in-app address fix stays.
+- Upgrade risk: low; removing a stale template reference. On future
+  upgrades, check custom layout files for templates stock removed.
