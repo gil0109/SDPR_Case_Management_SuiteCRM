@@ -61,3 +61,79 @@ body .dashletNonTable input[type=submit] {
   border-color:var(--bcgov-primary) !important;
 }
 body .dashletNonTable input[type=submit]:hover { background:var(--bcgov-primary-hover) !important; }
+
+/* ===== v3: classic DetailView (Calls/Meetings record, module_routing
+   record:false -> legacy iframe). Stock: action buttons $default-btn-bg
+   grey #93a4b3, DELETE salmon, active tab $active-tab-bg $color-81
+   purple #534d64, favourite star salmon, pagination grey. ===== */
+/* Header action buttons: Edit/Duplicate/Close/Reschedule etc. */
+body .detail-view .buttons .button,
+body .detail-view .buttons input[type=button],
+body .detail-view .buttons input[type=submit],
+body #formDetailView .buttons .button,
+body .buttons .sugar_action_button > a {
+  background-color:var(--bcgov-primary-hover) !important;
+  background-image:none !important;
+  border-color:var(--bcgov-primary-hover) !important; color:#fff !important;
+}
+body .detail-view .buttons .button:hover,
+body .detail-view .buttons input[type=button]:hover,
+body .detail-view .buttons input[type=submit]:hover,
+body #formDetailView .buttons .button:hover {
+  background-color:var(--bcgov-primary) !important; color:#fff !important;
+}
+/* DELETE stays distinguishable: BC Gov danger red, not salmon */
+body .detail-view .buttons .button[id*="DELETE" i],
+body .detail-view .buttons input[id*="DELETE" i],
+body #formDetailView .buttons [id*="DELETE" i],
+body .detail-view .btn-danger, body .btn-danger {
+  background-color:var(--bcgov-danger) !important;
+  background-image:none !important;
+  border-color:var(--bcgov-danger) !important; color:#fff !important;
+}
+body .detail-view .buttons .button[id*="DELETE" i]:hover,
+body .detail-view .btn-danger:hover, body .btn-danger:hover {
+  background-color:#a92c28 !important; color:#fff !important;
+}
+/* Detail tabs: OVERVIEW active purple -> surface blue + gold underline;
+   inactive grey -> light blue-grey text primary */
+body .content .detail-view .nav-tabs > li.active > a,
+body .content .nav-tabs > li.active > a,
+body .detail-view .nav-tabs > li.active > a:focus,
+body .detail-view .nav-tabs > li.active > a:hover {
+  background-color:var(--bcgov-surface-blue) !important; color:#fff !important;
+  border-color:var(--bcgov-surface-blue) !important;
+  box-shadow:inset 0 -3px 0 #FCBA19 !important;
+}
+body .content .detail-view .nav-tabs > li > a,
+body .detail-view .nav-tabs > li > a {
+  background-color:#E7EEF5 !important; color:var(--bcgov-primary) !important;
+  border-color:var(--bcgov-border) !important;
+}
+body .content .detail-view .nav-tabs > li > a:hover {
+  background-color:#D3E0EE !important; color:var(--bcgov-primary) !important;
+}
+/* Previous/Next pagination */
+body .btn-pagination, body .buttons .pagination .btn-pagination,
+body .nav-tabs > li.tab-inline-pagination .btn-pagination,
+body .mobile-pagination .btn-pagination {
+  background-color:var(--bcgov-primary-hover) !important; color:#fff !important;
+  border-color:var(--bcgov-primary-hover) !important;
+}
+body .btn-pagination:hover, body .buttons .pagination .btn-pagination:hover {
+  background-color:var(--bcgov-primary) !important; color:#fff !important;
+}
+body .btn-pagination[disabled] {
+  background-color:#B9C9DA !important; color:#fff !important;
+}
+body .pagination-range-label, body .pagination-label { color:var(--bcgov-primary) !important; }
+/* Favourite star salmon -> BC Gov gold */
+body .favorite_icon_fill svg, body .favorite_icon_fill svg path {
+  fill:#FCBA19 !important; stroke:#FCBA19 !important;
+}
+body .favorite_icon_outline svg, body .favorite_icon_outline svg path {
+  fill:none !important; stroke:#FCBA19 !important;
+}
+body .favorite svg path { stroke:#FCBA19 !important; }
+/* Module title / field labels purple-grey -> primary */
+body .moduleTitle .module-title-text { color:var(--bcgov-primary) !important; }

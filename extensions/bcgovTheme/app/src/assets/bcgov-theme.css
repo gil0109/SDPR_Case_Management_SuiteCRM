@@ -524,3 +524,20 @@ body .favorite-on { fill:#FCBA19 !important; stroke:#FCBA19 !important; }
 body .favorite-off { fill:none !important; stroke:#FCBA19 !important; }
 body scrm-favorite-toggle .favorite-star svg,
 body scrm-favorite-toggle svg { stroke:#FCBA19 !important; }
+
+/* ===== v6: Calls/Meetings record = legacy classic view =====
+   Stock config/services/module/module_routing.yaml: calls record:false,
+   meetings record:false (contacts/accounts record:true). So Calls/Meetings
+   DetailView renders as legacy classic view inside an iframe; shell CSS
+   cannot reach its buttons/tabs/star. Those are themed in legacy
+   bcgov.css v3 (classic detail-view section). Nothing shell-side to add
+   except Angular record pagination buttons for record:true modules. */
+body .record-pagination-container .btn,
+body .record-pagination-container button {
+  background-color:var(--bcgov-primary-hover) !important; color:#fff !important;
+  border-color:var(--bcgov-primary-hover) !important;
+}
+body .record-pagination-container .btn:hover,
+body .record-pagination-container button:hover {
+  background-color:var(--bcgov-primary) !important; color:#fff !important;
+}

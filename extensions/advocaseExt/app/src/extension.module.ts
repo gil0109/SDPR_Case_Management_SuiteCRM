@@ -7,11 +7,13 @@ export class ExtensionModule {
     constructor() {
         this.installAdvocaseLogo();
         this.installAdvocaseFavicon();
+        this.installHideRedundantMore();
     }
 
     init(): void {
         this.installAdvocaseLogo();
         this.installAdvocaseFavicon();
+        this.installHideRedundantMore();
     }
 
     // Advocase layer sits on top of bcgovTheme: same BC Gov theme, but the
@@ -80,5 +82,85 @@ export class ExtensionModule {
         swap();
         const observer = new MutationObserver(() => swap());
         observer.observe(document.head, {childList: true, subtree: true, attributes: true, attributeFilter: ['href']});
+    }
+
+    // Hide the navbar "More" dropdown when it contains nothing useful.
+    //
+    // Stock behaviour (8.10.4 NavbarAbstract.buildTabMenu): Home always
+    // goes into the More list, and so does the module you are currently
+    // on (it is also rendered as the active top-nav item). The More
+    // <ul class="nav-collapsed-items"> renders whenever that list is
+    // non-empty, so with the Advocase nav (Home + 5 modules, all
+    // visible at Large/XLarge tab limits) More shows up containing only
+    // "Home" -- already covered by the home icon -- or Home + a
+    // duplicate of the current module.
+    //
+    // Why not remove Home from the seeded system tabs instead? That
+    // fixes the home page only (current module still lands in More on
+    // every module page) and drops Home from the mobile sidebar, which
+    // is built from the same tab list. Why not CSS in bcgovTheme? It
+    // would also hide genuine overflow in the BC Gov layer. This lives
+    // in advocaseExt only, and only hides More when every item in it
+    // is Home or already visible as a top-nav item -- at narrower
+    // widths, where real modules overflow into More, it stays visible.
+    //
+    // Comparison is by link href, not label: labels can be truncated
+    // or translated. Observer watches childList only (Angular
+    // re-renders the navbar on navigation/resize); our own style
+    // change is an attribute mutation, so no feedback loop. If stock
+    // markup changes on upgrade, selector simply matches nothing and
+    // More reappears -- cosmetic fallback, nothing breaks.
+    private static hideMoreInstalled = false;
+
+    private installHideRedundantMore(): void {
+        if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') {
+            return;
+        }
+        // constructor() and init() both call this; install once.
+        if (ExtensionModule.hideMoreInstalled) {
+            return;
+        }
+        ExtensionModule.hideMoreInstalled = true;
+
+        const evaluate = (): void => {
+            const visibleHrefs = new Set<string>();
+            document
+                .querySelectorAll<HTMLAnchorElement>('.navbar a.top-nav-link[href]')
+                .forEach((a) => visibleHrefs.add(a.getAttribute('href') ?? ''));
+
+            document
+                .querySelectorAll<HTMLElement>('ul.nav-collapsed-items')
+                .forEach((more) => {
+                    const items = more.querySelectorAll<HTMLAnchorElement>('.more-menu .nav-item a[href]');
+                    if (items.length === 0) {
+                        return;
+                    }
+                    const redundant = Array.from(items).every((a) => {
+                        const href = a.getAttribute('href') ?? '';
+                        const isHome = /(^|\/)#\/home(\?|$)/.test(href) || href.endsWith('#/home');
+                        return isHome || visibleHrefs.has(href);
+                    });
+                    const display = redundant ? 'none' : '';
+                    if (more.style.display !== display) {
+                        more.style.display = display;
+                    }
+                });
+        };
+
+        evaluate();
+        // Throttle to one evaluation per frame; navbar re-renders can
+        // arrive as many small mutations.
+        let scheduled = false;
+        const observer = new MutationObserver(() => {
+            if (scheduled) {
+                return;
+            }
+            scheduled = true;
+            requestAnimationFrame(() => {
+                scheduled = false;
+                evaluate();
+            });
+        });
+        observer.observe(document.body, {childList: true, subtree: true});
     }
 }
