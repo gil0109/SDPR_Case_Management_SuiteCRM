@@ -137,3 +137,54 @@ body .favorite_icon_outline svg, body .favorite_icon_outline svg path {
 body .favorite svg path { stroke:#FCBA19 !important; }
 /* Module title / field labels purple-grey -> primary */
 body .moduleTitle .module-title-text { color:var(--bcgov-primary) !important; }
+
+/* ===== v4 (2026-12-20): salmon remnants, legacy side =====
+   Colour-only, shared BC Gov legacy sub-theme (no labels/layout).
+   Calls/Meetings DetailView+EditView are legacy classic views. */
+
+/* Reminders user chip: #reminders .invitees_item .invitee_btn
+   (editview.scss reminder_item/invitees_list). Stock chip is salmon;
+   generic .button rule above lacks !important and loses to it.
+   BC Gov: pale blue chip, primary text (readable, still a chip,
+   not a primary action). Add/remove reminder buttons blue. */
+body #reminders #reminder_view .reminder_item .invitees_list .invitees_item .invitee_btn,
+body #reminders .invitee_btn {
+  background-color:#E7EEF5 !important; background-image:none !important;
+  color:var(--bcgov-primary) !important;
+  border:1px solid #B9C9DA !important;
+}
+body #reminders .invitee_btn:hover {
+  background-color:#D3E0EE !important; color:var(--bcgov-primary) !important;
+}
+body #EditView #reminder_view input[type="button"].add-btn,
+body #reminders .add-btn, body #reminders .remove-reminder-btn {
+  background-color:var(--bcgov-primary-hover) !important;
+  background-image:none !important; color:#fff !important;
+  border-color:var(--bcgov-primary-hover) !important;
+}
+
+/* Favourite star outline stayed salmon after v3 for the same reason
+   as shell v7: inner svg path has its own fill/stroke. Descendants. */
+body .favorite_icon_fill svg, body .favorite_icon_fill svg * {
+  fill:#FCBA19 !important; stroke:#FCBA19 !important;
+}
+body .favorite_icon_outline svg, body .favorite_icon_outline svg * {
+  fill:none !important; stroke:#FCBA19 !important;
+}
+
+/* Previous/Next contrast: v3 disabled was white on #B9C9DA
+   (~1.6:1, unreadable). Enabled white on #1E5189 is fine (~7:1);
+   disabled becomes pale bg + dark grey text, icon included. */
+body .btn-pagination .suitepicon,
+body .btn-pagination .glyphicon { color:#fff !important; }
+body .btn-pagination[disabled],
+body .buttons .pagination .btn-pagination[disabled],
+body .nav-tabs > li.tab-inline-pagination .btn-pagination[disabled],
+body .mobile-pagination .btn-pagination[disabled],
+body .edit-view-pagination .btn-pagination[disabled] {
+  background-color:#E7EEF5 !important; background-image:none !important;
+  color:#474543 !important; border-color:var(--bcgov-border) !important;
+  opacity:1 !important;
+}
+body .btn-pagination[disabled] .suitepicon,
+body .btn-pagination[disabled] .glyphicon { color:#474543 !important; }

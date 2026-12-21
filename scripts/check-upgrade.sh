@@ -23,7 +23,10 @@
 #   3. Stock version vs the version pinned in this repo.
 #   4. Every file under docker/advocase-image/patches/ still has a target
 #      upstream (a vanished target usually means upstream fixed/removed it).
-#   5. Prints the manual smoke checklist.
+#   5. Prod-parity hooks (Advocase only): Quick Actions config/labels/routes,
+#      trimmed module menus, My Open Cases dashlet + dashboard/nav seeds,
+#      navigation tab limits, hide-More and +Create selectors, CSS v7 classes.
+#   6. Prints the manual smoke checklist.
 #
 # Exit code: 0 = PASS, 1 = WARN (review before upgrading), 2 = FAIL.
 set -u
@@ -236,8 +239,119 @@ else
 fi
 echo
 
+
+# ------------------------------------------------------- prod parity hooks
+echo "[6] Prod parity (Advocase only; BC Gov/base must stay stock)"
+CUSTOM="$REPO/docker/advocase-image/custom/public/legacy/custom"
+in_stock() { grep -rqF --exclude-dir=node_modules --exclude-dir=vendor \
+  --exclude-dir=.git --exclude-dir=cache "$1" "$STOCK" 2>/dev/null; }
+
+# Quick Actions: staff see "+ Create" with prod's 7 items.
+QA="$REPO/extensions/advocaseExt/config/services/ui/quick_actions.yaml"
+if [ -f "$QA" ]; then
+  n="$(grep -c 'labelKey:' "$QA")"
+  [ "$n" -eq 7 ] && ok "quick_actions.yaml: 7 actions (prod Create list)" \
+                 || warn "quick_actions.yaml: $n actions, expected 7"
+  grep -q 'use_navigation_modules: false' "$QA" \
+    && ok "quick_actions: predefined list mode (verbatim prod list)" \
+    || warn "quick_actions: use_navigation_modules not false -- list will be derived/deduped"
+  miss=""
+  for k in $(grep -oE 'labelKey: [A-Z_]+' "$QA" | awk '{print $2}' | sort -u); do
+    in_stock "$k" || miss="$miss $k"
+  done
+  [ -z "$miss" ] && ok "quick_actions labelKeys all exist in stock" \
+                 || warn "quick_actions labelKeys missing upstream:$miss (labels will show raw keys)"
+  in_stock "getQuickActions" && ok "stock NavbarHandler::getQuickActions hook present" \
+    || warn "getQuickActions not found upstream -- Quick Actions mechanism changed"
+  [ -f "$STOCK/config/services/ui/quick_actions.yaml" ] \
+    && ok "stock quick_actions.yaml present (our parameter overrides it)" \
+    || warn "stock config/services/ui/quick_actions.yaml moved/removed -- check override still wins"
+else warn "advocaseExt quick_actions.yaml not found (Create menu falls back to stock)"; fi
+if grep -rq 'quick_actions' "$REPO/extensions/bcgovTheme/config" 2>/dev/null; then
+  fail "bcgovTheme defines quick_actions -- it loads after advocaseExt and would win; BC Gov must stay stock"
+else ok "bcgovTheme does not define quick_actions (BC Gov stock dropdowns)"; fi
+
+# Trimmed module dropdowns: Create/View only, no Import (Advocase).
+for m in Cases Meetings Contacts; do
+  if [ -f "$CUSTOM/modules/$m/Menu.php" ]; then
+    [ -f "$STOCK/public/legacy/modules/$m/Menu.php" ] \
+      && ok "$m Menu.php: stock counterpart exists (re-diff: ours = stock minus Import)" \
+      || warn "$m Menu.php: no stock counterpart upstream (moved/removed?)"
+  else warn "$m custom Menu.php missing (dropdown reverts to stock incl. Import)"; fi
+done
+
+# My Open Cases dashlet: City/Region columns staff see on dashboard.
+DV="$CUSTOM/modules/Cases/metadata/dashletviewdefs.php"
+if [ -f "$DV" ]; then
+  miss=""
+  for f in advocase_case_city_c advocase_case_region_c date_entered name; do
+    grep -q "'$f'" "$DV" || miss="$miss $f"
+  done
+  [ -z "$miss" ] && ok "dashletviewdefs: Date/Subject/City/Region columns present" \
+                 || warn "dashletviewdefs missing fields:$miss"
+  grep -rq 'advocase_case_city_c' "$CUSTOM/Extension/modules/Cases" 2>/dev/null \
+    && ok "Cases city/region vardefs present in repo custom Extension" \
+    || warn "Cases city/region vardefs not found in repo (dashlet columns would be empty)"
+else warn "Cases dashletviewdefs.php missing (My Open Cases columns revert to stock)"; fi
+in_stock "CasesDashlet" && ok "stock CasesDashlet class present" \
+  || warn "CasesDashlet not found upstream -- dashlet mechanism changed"
+[ -f "$CUSTOM/modules/Home/dashlets.php" ] \
+  && ok "Home dashlets.php default dashboard override present" \
+  || warn "Home dashlets.php missing (new users get stock dashboard)"
+in_stock "SugarFeedDashlet" && ok "stock SugarFeedDashlet (My Activity Stream) present" \
+  || warn "SugarFeedDashlet not found upstream -- Activity Stream may vanish/duplicate"
+
+# Seed scripts: fresh installs match prod, admin/user choices win.
+for sc in seed-advocase-nav.php seed-advocase-dashboard.php check-upgrade.sh; do
+  [ -f "$REPO/scripts/$sc" ] && ok "scripts/$sc present" \
+    || warn "scripts/$sc missing (fresh-install parity / this check not reproducible)"
+done
+
+# Navigation tab limits: Knowledge Base visible at Large width.
+NTL="$REPO/extensions/advocaseExt/config/services/themes/navigation_tab_limits.yaml"
+if [ -f "$NTL" ]; then
+  grep -qE '^[[:space:]]*Large:[[:space:]]*[5-9]' "$NTL" \
+    && ok "navigation_tab_limits: Large >= 5 (Knowledge Base visible)" \
+    || warn "navigation_tab_limits: Large < 5 -- Knowledge Base hides under More"
+else warn "advocaseExt navigation_tab_limits.yaml missing"; fi
+in_stock "themes.navigation_tab_limits" \
+  && ok "stock themes.navigation_tab_limits parameter present" \
+  || warn "themes.navigation_tab_limits parameter gone upstream -- tab limits config dead"
+
+# JS selectors: hide redundant More, Create label, no dropdown icons
+# (cosmetic if broken -- icons/More simply return).
+EXT="$REPO/extensions/advocaseExt/app/src/extension.module.ts"
+for sel in nav-collapsed-items top-nav-link action-new primary-global-link submenu sub-nav-link action-btn-icon home-nav-link home-icon home-nav action-history action-alert dropdown-menu more-menu; do
+  if [ -f "$EXT" ] && grep -q "$sel" "$EXT"; then
+    in_stock "$sel" && ok "selector .$sel: used by us, present in stock" \
+      || warn "selector .$sel: NOT in stock -- hide-More/Create/no-icons/notifications parity silently stops working"
+  else warn "selector .$sel not found in advocaseExt module (feature removed?)"; fi
+done
+# Icon hiding must stay Advocase-only: bcgovTheme CSS is shared with
+# the BC Gov layer, which keeps stock dropdown/Create icons.
+if grep -Rqs "sub-nav-link scrm-image\|action-btn-icon" "$REPO/extensions/bcgovTheme" 2>/dev/null; then
+  fail "bcgovTheme hides dropdown/Create icons -- BC Gov layer must stay stock"
+else ok "bcgovTheme does not hide dropdown/Create icons (Advocase-only)"; fi
+if grep -RqsE "action-history[^}]*display:[[:space:]]*none" "$REPO/extensions/bcgovTheme" 2>/dev/null; then
+  fail "bcgovTheme hides recently-viewed clock -- hiding stays Advocase-only"
+else ok "bcgovTheme styles but does not hide recently-viewed clock"; fi
+# White dropdowns + hidden navbar logo must stay Advocase-only.
+if [ -f "$EXT" ] && grep -q "advocase-white-dropdowns" "$EXT" && grep -q "bcgov-header-logo" "$EXT"; then
+  ok "advocaseExt white dropdowns + hidden navbar logo present"
+else warn "advocaseExt white-dropdown/logo-hide style missing (blue menus / sun logo return)"; fi
+if grep -Rqs "advocase-white-dropdowns" "$REPO/extensions/bcgovTheme" 2>/dev/null; then
+  fail "bcgovTheme has Advocase white dropdowns -- BC Gov layer must stay stock"
+else ok "bcgovTheme does not restyle dropdowns white (Advocase-only)"; fi
+
+# CSS v7 cosmetic classes (also covered generically in [2]).
+for cls in favorite-on favorite-off favorite-star btn-pagination invitees_item invitee_btn; do
+  in_stock "$cls" && ok "CSS v7 class .$cls present in stock" \
+    || warn "CSS v7 class .$cls missing upstream (gold star/chip/pagination falls back)"
+done
+echo
+
 # ------------------------------------------------------------- smoke list
-echo "[6] Manual smoke checklist (after bumping version + rebuilding layers)"
+echo "[7] Manual smoke checklist (after bumping version + rebuilding layers)"
 cat <<'EOF'
         [ ] SAML login completes, session persists (Redis), no login loop
         [ ] Dashboard: BC Gov blue dashlets, logo in navbar, no purple
@@ -248,6 +362,33 @@ cat <<'EOF'
         [ ] Base layer: stock purple, no theme leakage
         [ ] php -v in container matches pinned patched version
         [ ] Legacy classic view (dashboard iframe) still themed
+        [ ] Advocase + Create: 7 items (Case, Schedule Communication, Contact,
+            Report, Knowledge Base, Schedule Meeting, Schedule Call), each opens
+            the right form; non-admin role can click all 7 (predefined list
+            bypasses ACL -- verify)
+        [ ] Advocase dropdowns: Cases/Contacts Create+View (no Import),
+            Communications Schedule/View/Recently Viewed,
+            Reports Create/View/Import, Knowledge Base Create/View,
+            text only -- no +/eye icons; Create button text only,
+            no misaligned + icon; ALL dropdown menus (module, Create,
+            More) WHITE background, dark text, light hover -- not blue
+        [ ] Advocase nav: Home (text, no house icon) then Cases/
+            Communications/Contacts/Reports/Knowledge Base in that order
+            on EVERY page (incl. Contacts/Knowledge Base -- current module
+            must not jump first), NO Advocase sun logo in navbar (login
+            logo still Advocase), no redundant More at desktop width
+            incl. Knowledge Base page; More returns
+            when narrowed; Create is a white bordered "Create" dropdown
+            button with caret, like prod
+        [ ] Dashboard: My Open Cases (Date Created/Subject/City/Region,
+            assigned to viewer, open only) + My Activity Stream, no duplicates
+        [ ] Advocase top-right: NO recently-viewed clock; notification
+            bell visible ~2s after login (if absent, check Alerts ACL
+            for the role -- stock suppresses bell without alerts access);
+            Communications dropdown Recently Viewed section still present
+        [ ] Calls record: gold star, pale reminder chip, readable Prev/Next
+        [ ] BC Gov layer: stock dropdowns/Quick Actions, Meetings label,
+            More present, clock + bell present, BC Gov logo, white dropdowns; no Advocase-only hiding (clock/icons/logo) leakage
 EOF
 echo
 

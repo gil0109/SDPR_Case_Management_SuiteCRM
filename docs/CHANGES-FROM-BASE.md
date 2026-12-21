@@ -423,6 +423,57 @@ layer reverts to a stock-menu BC Gov CRM — that is intentional.
   extensions before Docker images — see `docs/CI-TODO.md`; local builds
   never push to Artifactory, CI is the only publisher.
 
+## Prod parity additions (2026-12-20)
+
+### Create menu matches prod Advocase
+- **What staff see:** Advocase "+" button labelled "+ Create", opening
+  Create Case, Schedule Communication, Create Contact, Create Report,
+  Create Knowledge Base, Schedule Meeting, Schedule Call — same list/order
+  as prod. BC Gov/base keep stock "+".
+- **Why:** staff muscle memory; stock derived list silently dropped
+  Knowledge Base and could not show Call/Meeting alongside Communication.
+- **Layer:** Advocase only (advocaseExt config + label JS + Calls language).
+- **Upgrade risk:** low/cosmetic. Config list is verbatim (no per-role
+  filtering — verify roles can use all seven); label falls back to "+".
+  Technical: `quick_actions.yaml` predefined actions; re-check
+  `getQuickActions` semantics/label keys on upgrade. See QUICK-ACTIONS.md.
+
+### Module dropdowns trimmed to prod
+- **What staff see:** Cases/Communications/Contacts dropdowns show
+  Create/View (Communications also Recently Viewed, stock everywhere);
+  Reports Create/View/Import and Knowledge Base Create/View already stock.
+  Import/vCard entries removed from Cases/Communications/Contacts menus.
+- **Why:** match prod, reduce clutter/confusion.
+- **Layer:** Advocase only (legacy custom Menu.php replacements).
+- **Upgrade risk:** low; menus frozen at 8.10.4 minus Import/vCard,
+  re-diff stock Menu.php on upgrade. Import capability itself untouched.
+  Skippable if Import should stay for import-permission users.
+
+### My Open Cases dashboard
+- **What staff see:** dashboard opens with My Open Cases (Date Created,
+  Subject, City for Case, Region for Case) plus My Activity Stream,
+  instead of stock My Calls/Communications/Opportunities.
+- **Why:** cases are the work; city/region are how staff triage.
+- **Layer:** Advocase only (stock Cases dashlet reconfigured in legacy
+  custom + default-dashboard seed script, insert-if-absent).
+- **Upgrade risk:** low; user-customised dashboards untouched, admin/user
+  can rearrange anytime. Assumed filter: assigned to viewer, open
+  statuses — confirm against prod. See DASHLET-SEED.md.
+
+### Colour polish (star, reminders, pagination)
+- **What staff see:** gold favourite star outline, pale-blue reminder
+  invitee chip, readable disabled Previous/Next buttons. No salmon/purple
+  remnants in those spots.
+- **Why:** consistent BC Gov look, readable contrast.
+- **Layer:** BC Gov theme (shared by Advocase), colour-only CSS.
+- **Upgrade risk:** cosmetic only; selector change = colour returns,
+  check-upgrade.sh flags missing classes.
+
+### Deliberately accepted stock
+Dashboard ACTIONS label (prod: Add Dashlets/More Actions) left stock —
+relabel/split would need fragile iframe/template work shared with BC Gov
+layer; functionality already inside ACTIONS.
+
 ## Checking all of this before an upgrade
 
 Clone the new stock version and run, before bumping any pins:
@@ -440,3 +491,217 @@ clickable), favicon — in both bcgov (BC Gov marks) and advocase
 (Advocase marks) layers. Purple anywhere = a selector upstream renamed;
 fix it in theme CSS, never by editing core. Full upgrade-survival table
 and procedure: [ARCHITECTURE.md](ARCHITECTURE.md#will-this-survive-suitecrm-upgrades).
+
+### Upgrade check now covers prod parity (2026-12-20)
+What staff see: nothing changes on screen. Before any SuiteCRM upgrade,
+`scripts/check-upgrade.sh` now also verifies the Advocase prod-parity
+features still have their hooks in the new stock version: the "+ Create"
+menu's 7 items and labels, trimmed module dropdowns, My Open Cases
+dashlet columns (City/Region), dashboard/nav seed scripts, Knowledge
+Base visibility in the top nav, the hidden redundant "More" menu, and
+the gold star / reminder chip colours. It also fails if the BC Gov
+theme ever starts overriding the Create menu (BC Gov must stay stock).
+Why: these features are config/custom files, so an upgrade cannot break
+them loudly — they would silently revert to stock. The check turns that
+into a plain PASS/WARN/FAIL list plus a smoke checklist (Create 7,
+dropdowns, My Open Cases, BC Gov stock) to run after rebuilding.
+Layer: tooling only, all layers. Upgrade risk: none; run it against the
+new stock checkout before bumping the version pin.
+
+### No icons in Advocase dropdowns, text-only Create (2026-12-20)
+What staff see: Advocase module dropdowns (Cases, Communications,
+Contacts, Reports, Knowledge Base) are plain text lists like current
+production — no "+" icon beside Create items and no eye icon beside
+View items. The top-right Create button is just the word "Create",
+with no "+" symbol sitting offset below it. Top navigation arrows,
+home, search, notifications and user icons are unchanged.
+Why: matches production Advocase, which staff already know; stock
+SuiteCRM 8.10.4 puts an icon beside every dropdown item and a "+"
+on the Create button.
+Layer: Advocase only. The BC Gov layer keeps stock icons and the
+stock "+" button, because this is a small style added by the
+Advocase extension, not the shared BC Gov theme.
+Upgrade risk: cosmetic only. If a future SuiteCRM changes the menu
+markup, the icons simply come back; nothing breaks. The upgrade
+check script verifies the menu hooks still exist in the new stock
+version and that the BC Gov theme has not started hiding icons.
+
+### Navbar shape matches prod: Home text tab, fixed order, Create button (2026-12-20)
+What staff see: the Advocase top bar reads Home, Cases,
+Communications, Contacts, Reports, Knowledge Base — in that order on
+every page, with "Home" as a word instead of a house icon, no "More"
+menu at desktop width, and a white bordered "Create" dropdown button
+with a small arrow, like current production. Previously the house
+icon stood alone, whichever module you were on jumped to the front
+(e.g. Contacts first on the Contacts page), "More" reappeared on
+module pages, and Create was plain white text on blue.
+Why: staff muscle memory from production; stock SuiteCRM 8.10.4
+always puts the current module first and hides Home plus the current
+module under "More".
+Layer: Advocase only. The BC Gov layer keeps the stock house icon,
+stock module order, "More", and stock "+" button.
+Upgrade risk: cosmetic only. This is a small Advocase-extension
+script/style that relabels and reorders the rendered menu; if a
+future SuiteCRM changes the navbar markup, the stock navbar simply
+returns and nothing breaks. The upgrade check script verifies the
+navbar hooks (home link/icon, top-nav links, More list, Create
+toggle) still exist in the new stock version, and the smoke list
+checks order/Home/Create on a module page, not just the dashboard.
+
+### Notification bell, no recently-viewed clock (2026-12-20)
+What staff see: the Advocase top bar has the notification bell like
+current production, and no clock icon. The clock in stock SuiteCRM
+opens a "Recently Viewed" list; production Advocase does not have
+it, so it is removed. The "Recently Viewed" section inside the
+Communications dropdown stays, as in production. The bell shows
+unread notification count and opens the notifications list; it
+appears a couple of seconds after login, which is stock behaviour.
+Why: production parity; stock 8.10.4 shows both clock and bell.
+There is no SuiteCRM setting to turn the clock off (the related
+setting only controls how many recent items it lists), so the
+Advocase extension hides it. The bell itself is a stock feature —
+no custom code creates it. If the bell does not appear for a user,
+their role most likely has Alerts access disabled; stock SuiteCRM
+hides the bell in that case. Fix is role/ACL configuration
+(enable Alerts access), not code.
+Layer: Advocase only. The BC Gov layer keeps the stock clock and
+bell.
+Upgrade risk: cosmetic only. If a future SuiteCRM changes navbar
+markup, the clock simply returns; notifications keep working
+either way. The upgrade check script verifies the clock/bell hooks
+still exist in the new stock version and that the BC Gov theme has
+not started hiding the clock.
+
+### No navbar logo, white dropdown menus, More fixed on Knowledge Base (2026-12-20)
+What staff see: the Advocase top bar starts straight with "Home" --
+no Advocase sun logo taking up room, like current production. The
+Advocase logo still shows on the login page and as the browser tab
+icon. Every dropdown menu in the top bar (Cases, Communications,
+Contacts, Reports, Knowledge Base, and the Create list) is white
+with dark blue text and a pale highlight when you hover, like
+production, instead of the blue menus stock SuiteCRM 8.10.4 (with
+our BC Gov theme) produced. The "More" menu no longer reappears on
+the Knowledge Base page (or other module pages) at desktop width;
+it still appears if the window is narrowed enough that real modules
+overflow into it.
+Why: production parity and room for the six tabs. Stock SuiteCRM
+always puts Home plus the current module under "More", and for
+Knowledge Base its internal name differs between the tab and the
+More copy, which fooled the earlier hide-More check.
+Layer: Advocase only. The BC Gov layer keeps its BC Gov logo in the
+navbar, stock blue dropdown menus, and stock "More".
+Upgrade risk: cosmetic only. This is Advocase-extension style/script;
+if a future SuiteCRM changes navbar markup, the logo/blue menus/More
+simply return and nothing breaks. The upgrade check script verifies
+the dropdown/More hooks still exist in the new stock version, that
+the white-menu style is present in Advocase and absent from the
+shared BC Gov theme, and the smoke list checks white menus, no
+navbar logo, and no More on the Knowledge Base page.
+
+### White dropdowns v3, no navbar logo (Advocase only, 2026-12-20)
+What staff see: module/Create/More dropdown menus are white with dark blue text and light-grey hover, like prod; no sun logo in the top bar, Home starts at the left. Why: prod parity and more room for tabs. Layer: advocaseExt injected style only; BC Gov keeps blue dropdowns and its logo; login logo/favicon unchanged. Upgrade risk: cosmetic only -- if stock menu markup changes, blue dropdowns/logo return, nothing breaks; check-upgrade.sh verifies submenu/sub-nav-link/dropdown-menu/more-menu selectors.
+
+### White dropdowns v4 build fix (Advocase only, 2026-12-20)
+What staff see: nothing new -- this repairs the build so the v3 white dropdowns and no-navbar-logo change can compile. Why: the v2/v3 patch left a code comment swallowing a comma in the style list, so TypeScript failed with TS1005 at the next line. Layer: advocaseExt only. Upgrade risk: none beyond v3 (cosmetic only).
+
+### Active menu tab lighter blue (2026-12-20)
+- **What staff see:** the top menu tab that is open, hovered, or current is lighter BC Gov blue (#1E5189), not stock purple-grey. Applies to both BC Gov and Advocase layers.
+- **Why:** match BC Gov blue theme / prod look.
+- **Layer:** bcgovTheme CSS only (`bcgov-theme.css`). No core files, no TypeScript.
+- **Upgrade risk:** cosmetic only; if stock navbar classes change, tab colour may revert, nothing breaks. Re-check with check-upgrade smoke list.
+
+### All top-bar dropdowns white, open tab lighter blue (2026-12-20)
+- **What staff see:** every top-bar dropdown — module menus, More, Create, notification bell, and user/profile menu — is white with dark text and light-grey hover, like prod. The open/hovered/current menu tab and open bell/profile buttons are lighter BC Gov blue, not stock purple-grey/pink. User name and notification icons are dark/BC Gov blue, not purple.
+- **Why:** match prod/BC Gov look; earlier fix only covered module/Create menus and missed user/bell menus and the stock open-tab state.
+- **Layer:** bcgovTheme CSS only (`bcgov-theme.css`), so BC Gov and Advocase both get it. No core files, no TypeScript.
+- **Upgrade risk:** cosmetic only; if stock navbar classes change, colours may revert, nothing breaks. Re-check module/Create/bell/profile dropdowns in smoke list.
+
+### No yellow lines on clicked menu items (2026-12-20)
+- **What staff see:** clicking or hovering a top-bar dropdown item no longer shows yellow/gold lines above/below it. Hover is light grey, click/active slightly darker grey. Keyboard (Tab) focus still shows a subtle blue ring inside the item, so keyboard users can see where they are.
+- **Why:** yellow lines looked like a glitch and did not match prod.
+- **Layer:** bcgovTheme CSS only (`bcgov-theme.css`), BC Gov and Advocase both. No core files, no TypeScript.
+- **Upgrade risk:** cosmetic only; if stock navbar classes change, focus colours may revert, nothing breaks.
+
+### Dropdown position back to stock, no yellow click lines (2026-12-20)
+- **What staff see:** top-bar dropdown menus open aligned to the left edge of their tab, like stock SuiteCRM. Clicking/hovering a menu item shows light grey only — no yellow lines above/below the item. Keyboard Tab focus still shows a subtle blue ring.
+- **Why:** yellow lines looked like a glitch; menu offset did not match default behaviour.
+- **Layer:** bcgovTheme CSS only (`bcgov-theme.css`), BC Gov and Advocase both. Gold remains only where intended: active top-tab top edge and favourite star. No core files, no TypeScript. `scripts/check-upgrade.sh` updated: BC Gov white dropdown styling is intended, check only fails if BC Gov layer hides the clock.
+- **Upgrade risk:** cosmetic only; if stock navbar classes change, colours/position may revert, nothing breaks.
+
+### No yellow lines between dropdown items, menu opens at tab's left edge (2026-12-20)
+- **What staff see:** top-bar dropdown items (e.g. Create Report / View Reports / Import) no longer have yellow lines between them; hover is light grey. The menu opens aligned to the left edge of its tab, like stock SuiteCRM. The gold line remains only on top of the active top tab, where it belongs.
+- **Why:** the gold active-tab styling was accidentally also applying to dropdown items inside the active tab, and a stock hover rule was right-aligning the menu.
+- **Layer:** bcgovTheme CSS only (`bcgov-theme.css`), BC Gov and Advocase both. No core files, no TypeScript.
+- **Upgrade risk:** cosmetic only; if stock navbar classes change, colours/position may revert, nothing breaks.
+
+### List pages look like production Advocase (2026-12-20)
+- **What staff see:** list pages (Cases, Contacts, etc.) sit in a white card on a grey page, like production. The title is black and normal case ("Cases", not blue "CASES"). Filter is a white button with a border. The table header row is light grey with dark text, rows are white, and there are no solid blue bars above/below the table. Assigned and Status show as small pill labels (pale orange / pale green), like production.
+- **Why:** match the production Advocase look staff already know, instead of the blue BC Gov list styling.
+- **Layer:** Advocase only (`advocaseExt` injected CSS). The BC Gov-only version keeps its blue list styling unchanged. No core files changed.
+- **Upgrade risk:** cosmetic only. If stock list markup changes, the blue styling returns and nothing breaks. One caveat: the pill labels target the last columns before Actions (Assigned/Status on Cases) because stock cells carry no field name; a module with different column order would pill a different column.
+
+### Filter panel looks like production Advocase (2026-12-20)
+- **What staff see:** clicking Filter opens a white panel on the right side of the page, like production, instead of a full-width panel across the top. The panel header is light with dark text (not a dark blue bar). Clear is a white button with a border, Search is dark blue, and the saved-filter area is light grey (no pink bar, no salmon buttons). List titles read normal case ("Cases", not "CASES"). On narrow screens the panel stays across the top, cleaned up the same way.
+- **Why:** match the production Advocase filter staff already know.
+- **Layer:** Advocase only (`advocaseExt` injected CSS). The BC Gov-only version keeps its stock filter panel. No core files changed.
+- **Upgrade risk:** cosmetic only. If stock filter markup changes, the stock panel returns and filtering still works.
+
+### White bar on active top tab, like production (2026-12-20)
+- **What staff see:** the current/open top tab (e.g. Communications, Reports) has a thick white bar across its top and a lighter blue background, matching production. The thin gold line is gone. Dropdown items are unchanged (white, light-grey hover, no lines).
+- **Why:** production BC Gov theme uses a white top bar to show the active section; gold was our earlier guess.
+- **Layer:** bcgovTheme CSS only, BC Gov and Advocase both. No core files.
+- **Upgrade risk:** cosmetic only; if stock navbar classes change, tab colour may revert, nothing breaks.
+
+### Dashboard, filter dropdown and Export like production (2026-12-20)
+- **What staff see:** the home page title reads "Dashboard" in plain text (not a blue "SUITECRM DASHBOARD" button), with "More Actions" instead of "ACTIONS". Each dashlet (for example My Open Cases, My Activity Stream) is a white card with a dark blue header bar holding the gear/close icons, and its title inside the white card, like production. Clicking Filter on a list opens a white dropdown panel on the right with fields stacked one per row, like production, instead of a full-width panel across the top. Selecting rows in a list shows "N is selected" with an Export button beside Bulk Action, like production; Export runs the stock export, so permissions and file format are unchanged.
+- **Why:** match the production Advocase dashboard, filter and bulk-export staff already know.
+- **Layer:** Advocase only (`advocaseExt` CSS/JS; dashboard styling is injected into the legacy dashboard frame). The BC Gov-only version is unchanged. No core files changed.
+- **Upgrade risk:** cosmetic only. If stock dashboard/filter/list markup changes, the stock look returns and everything still works. Add Dashlets remains in the More Actions menu if the separate production button does not appear.
+
+### Filter fields stacked, Export instead of Bulk Action (2026-12-20)
+- **What staff see:** the Filter panel on the right now shows one field per row at full width (Subject, City for Case, Region for Case, Assigned to, Status), with My Items / Open Items / My Favorites as clean checkbox rows that no longer overlap, and Clear and Search side by side at the bottom. In lists, the Bulk Action dropdown no longer shows; selecting rows shows "N is selected" with an Export button, like production. Export still runs the stock export, so permissions and file format are unchanged.
+- **Why:** the first version left filter fields squeezed three-across with overlapping labels, and Bulk Action still showed with no Export.
+- **Layer:** Advocase only (`advocaseExt` CSS/JS). The BC Gov-only version is unchanged. No core files changed.
+- **Upgrade risk:** cosmetic only. If stock filter/list markup changes, the stock look returns and everything still works.
+
+### Dashboard buttons like production (2026-12-20)
+- **What staff see:** "Dashboard" is plain text on the left (not a blue button), "More Actions" is a white bordered button and "Add Dashlets" a dark blue button, both on the right, like production. Dashlet titles sit inside the white cards, and table headers/pagination bars inside dashlets are light instead of blue.
+- **Why:** match the production Advocase dashboard layout and colours.
+- **Layer:** Advocase only (`advocaseExt`, injected into the legacy dashboard frame). BC Gov-only version unchanged. No core files changed.
+- **Upgrade risk:** cosmetic only; stock markup change returns the stock dashboard look, everything still works.
+
+### Dashboard dashlet headers and menus readable (2026-12-20)
+- **What staff see:** each dashboard box has a dark blue top bar with the gear and close icons visible in white, table headings inside the boxes are light grey with dark readable text, and the "More Actions" menu is white with dark text and light grey hover (not dark blue). Box titles stay inside the white cards.
+- **Why:** the previous pass left the top bar white and empty, table headings invisible, and the menu dark blue.
+- **Layer:** Advocase only (`advocaseExt`, styles injected into the legacy dashboard frame). BC Gov-only version unchanged. No core files changed.
+- **Upgrade risk:** cosmetic only; stock markup change returns the stock dashboard look, everything still works.
+
+### Bulk bars removed, Export only when selected (2026-12-20)
+- **What staff see:** the bulk-action bars above and below list tables (select-all box and icon) are gone completely. Selecting one or more rows shows "N is selected" with an Export button above the table, like production; deselecting hides it. Export still runs the stock export, so permissions and file format are unchanged. Filter fields are forced one per row at full width.
+- **Why:** production shows Export only when items are selected, and the earlier filter fix did not take effect.
+- **Layer:** Advocase only (`advocaseExt` CSS/JS). The BC Gov-only version is unchanged. No core files changed.
+- **Upgrade risk:** cosmetic only. If stock list/filter markup changes, the stock look returns and everything still works.
+
+### Dashboard final production look (2026-12-20)
+- **What staff see:** "Dashboard" is a plain 24px title on the left. On the right, "More Actions" and "Add Dashlets" are both white bordered buttons, the same height and aligned, and the More Actions menu is white with dark text and light grey hover. Each dashboard box (dashlet/portlet) is a white card with a full-width dark blue top bar, gear and close icons in white at the right, and its title (for example My Open Cases, My Activity Stream) inside the white card. Table headings inside the boxes are a light grey row with dark text, and the page-number (pagination) bar is light, not blue.
+- **Why:** match production, and undo the earlier dashboard passes that left white empty bars, dark heading pills and a dark blue menu.
+- **Layer:** Advocase only (`advocaseExt`; the two earlier dashboard fix methods were removed and replaced with one). The BC Gov-only version is unchanged. No core files changed.
+- **Upgrade risk:** cosmetic only. If stock dashboard markup changes, the stock look returns and everything still works.
+
+### Dashboard production look, second pass (2026-12-20)
+- **What staff see:** exactly like production. "Dashboard" is a plain dark title on the left with no blue box. On the right, "More Actions" is a white bordered button and "Add Dashlets" is a dark blue button, aligned with each other. The More Actions menu is white with dark text and shows only "Add Tab" and "Edit Tabs" (adding dashlets is the dark blue button). Each dashboard box has a full dark blue top bar with white gear/close icons, its title inside the white card, light grey table headings with dark readable text, and page-number buttons with visible arrows.
+- **Why:** the first pass could be overridden by the BC Gov theme styles inside the dashboard frame, which left blue boxes and invisible text/icons. This pass sets the colours directly on each element and re-applies them whenever the dashboard changes, so they stick.
+- **Layer:** Advocase only (`advocaseExt`). The BC Gov-only version is unchanged. No core files changed.
+- **Upgrade risk:** cosmetic only. If stock dashboard markup changes, the stock look returns and everything still works.
+
+### Add Dashlets button and row selection fixed (2026-12-20)
+- **What staff see:** the dark blue "Add Dashlets" button on the dashboard now opens the stock Add Dashlets popup, and "Add Dashlets" no longer also appears inside the More Actions menu (only "Add Tab" and "Edit Tabs", like production). In lists such as Cases, row checkboxes select normally again; selecting rows shows "N is selected" with an Export button (bottom-left), and Export still runs the stock export with the same permissions and file format. The bulk-action bars stay hidden and the Filter panel stays on the right with one field per row.
+- **Why:** three earlier versions of the Export button were all running at once, each watching the whole page and inserting its button inside the list table, which redrew the table and dropped the selection. They are replaced by one clean version that keeps its button outside the table. The Add Dashlets button now calls the stock popup directly instead of clicking a hidden menu item.
+- **Layer:** Advocase only (`advocaseExt`). The BC Gov-only version is unchanged. No core files changed.
+- **Upgrade risk:** cosmetic only. If stock dashboard/list markup changes, the stock look returns and everything still works.
+
+### Export bar, tick, and Add Dashlets popup fixed (2026-12-20)
+- **What staff see:** selecting rows in a list such as Cases now shows "N is selected" with the Export button above the table on the left, like production, instead of at the bottom of the screen. A selected row shows a normal white tick on blue instead of a red X. On the dashboard, the dark blue "Add Dashlets" button opens the Add Dashlets popup and the list of dashlets loads; "Add Dashlets" no longer also appears inside the More Actions menu (only "Add Tab" and "Edit Tabs", like production).
+- **Why:** the red X is stock SuiteCRM's checkbox image, replaced here with a tick. The popup previously only showed "Loading" because the button loaded the dashlet list into a popup that was never opened; it now opens the stock popup the stock way, which loads the list. The menu item also could not be hidden before because stock renders it as a button input rather than a link; it is now taken out of the menu entirely.
+- **Layer:** Advocase only (`advocaseExt`). The BC Gov-only version is unchanged. No core files changed.
+- **Upgrade risk:** cosmetic only. If stock dashboard/list markup changes, the stock look returns and everything still works.

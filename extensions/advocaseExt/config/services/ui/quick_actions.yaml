@@ -1,0 +1,107 @@
+# Advocase Quick Actions ("+" / Create menu) -- prod parity, Advocase layer only.
+#
+# Stock mechanism (SuiteCRM 8.10.4, config/services/ui/quick_actions.yaml +
+# core/backend/Navbar/LegacyHandler/NavbarHandler::getQuickActions):
+#   use_navigation_modules: true (stock) derives the list from the create
+#   entries of the modules in the navbar tabs, deduped by labelKey, capped
+#   at max_number. With the Advocase nav (Home, Cases, Meetings, Contacts,
+#   AOR_Reports, AOK_KnowledgeBase) that yields only 4 items: Create Case,
+#   Schedule Communication, Create Contact, Create Report. Create
+#   Knowledge Base is dropped by the dedupe (AOR_Reports and
+#   AOK_KnowledgeBase both use labelKey LNK_NEW_RECORD), Schedule Call
+#   cannot appear (Calls is not a nav tab), and there is no second
+#   Meetings entry for Schedule Meeting.
+#   use_navigation_modules: false + a non-empty actions list returns the
+#   list below verbatim (no dedupe, no cap, no ACL filtering -- see
+#   docs/QUICK-ACTIONS.md). This file replaces the whole stock
+#   `quick_actions` parameter: stock config/services.yaml imports
+#   services/**/*.yaml first, then extensions/*/config/services/**/*.yaml.
+#   bcgovTheme must NOT define quick_actions (it would load after
+#   advocaseExt and win); BC Gov / base layers keep stock behaviour.
+#
+# Labels resolve in the frontend as modStrings[module][labelKey], falling
+# back to appStrings[labelKey]:
+#   - LNK_NEW_MEETING (meetings) is overridden to "Schedule Communication"
+#     by the existing Advocase Meetings language file.
+#   - LBL_SCHEDULE_MEETING is not a Meetings mod string, so it falls back
+#     to the stock app string "Schedule Meeting". Same destination as
+#     Schedule Communication -- that duplication is what prod shows.
+#   - LNK_NEW_CALL (calls) is overridden to "Schedule Call" (stock:
+#     "Log Call") by advocase_calls_custom_en_us.lang.php in the Advocase
+#     legacy custom tree.
+# URLs mirror the stock module-menu routes (EditView -> ./<module>/edit).
+# Do not change meetings/calls/reports to /create: those modules have
+# record: false in module_routing, so /create falls through to the
+# classic view with an unmapped legacy action; /edit is the mapped route.
+parameters:
+  quick_actions:
+    max_number: 7
+    use_navigation_modules: false
+    actions:
+      -
+        name: Create
+        labelKey: LNK_NEW_CASE
+        url: ./cases/edit
+        params:
+          return_module: Cases
+          return_action: DetailView
+        icon: plus
+        type: create
+        module: cases
+      -
+        name: Schedule_Meeting
+        labelKey: LNK_NEW_MEETING
+        url: ./meetings/edit
+        params:
+          return_module: Meetings
+          return_action: DetailView
+        icon: plus
+        type: create
+        module: meetings
+      -
+        name: Create
+        labelKey: LNK_NEW_CONTACT
+        url: ./contacts/edit
+        params:
+          return_module: Contacts
+          return_action: DetailView
+        icon: plus
+        type: create
+        module: contacts
+      -
+        name: Create
+        labelKey: LNK_NEW_RECORD
+        url: ./reports/edit
+        params:
+          return_module: AOR_Reports
+          return_action: DetailView
+        icon: plus
+        type: create
+        module: reports
+      -
+        name: Create
+        labelKey: LNK_NEW_RECORD
+        url: ./knowledge-base/edit
+        icon: plus
+        type: create
+        module: knowledge-base
+      -
+        name: Schedule_Meeting
+        labelKey: LBL_SCHEDULE_MEETING
+        url: ./meetings/edit
+        params:
+          return_module: Meetings
+          return_action: DetailView
+        icon: plus
+        type: create
+        module: meetings
+      -
+        name: Schedule_Call
+        labelKey: LNK_NEW_CALL
+        url: ./calls/edit
+        params:
+          return_module: Calls
+          return_action: DetailView
+        icon: plus
+        type: create
+        module: calls

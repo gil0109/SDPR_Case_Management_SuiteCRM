@@ -8,12 +8,25 @@ export class ExtensionModule {
         this.installAdvocaseLogo();
         this.installAdvocaseFavicon();
         this.installHideRedundantMore();
+        this.installCreateLabel();
+        this.installNoDropdownIcons();
+        this.installAdvocaseNavbarParity();
+        this.installNotificationsParity();
+        this.installAdvocaseListProdLook();
+        this.installAdvocaseFilterProdLook();
+        this.installAdvocaseDashboardFinal();
+        this.installAdvocaseAllFixV2(); // advocase-all-fix-v2
     }
 
     init(): void {
         this.installAdvocaseLogo();
         this.installAdvocaseFavicon();
         this.installHideRedundantMore();
+        this.installCreateLabel();
+        this.installNoDropdownIcons();
+        this.installAdvocaseNavbarParity();
+        this.installNotificationsParity();
+        this.installAdvocaseListProdLook();
     }
 
     // Advocase layer sits on top of bcgovTheme: same BC Gov theme, but the
@@ -123,10 +136,40 @@ export class ExtensionModule {
         ExtensionModule.hideMoreInstalled = true;
 
         const evaluate = (): void => {
-            const visibleHrefs = new Set<string>();
+            // Compare by module segment, not exact href: current-module
+            // top link and its More duplicate can carry different query
+            // params (return_module etc.), which made exact-href matching
+            // fail on module pages and More reappear (2026-12-20).
+            // Canonical module name: stock routes and navigation
+            // metadata disagree for some modules (Knowledge Base tab
+            // href #/knowledge-base vs its More duplicate
+            // #/aok-knowledge-base, Reports vs aor-reports), which
+            // made More reappear on those pages (2026-12-20).
+            const canonical = (mod: string): string => {
+                const aliases: Record<string, string> = {
+                    'aok-knowledge-base': 'knowledge-base',
+                    'knowledgebase': 'knowledge-base',
+                    'aor-reports': 'reports',
+                    'meetings': 'communications'
+                };
+                const stripped = mod.replace(/_/g, '-').replace(/^(aok|aor|aos|am|fp)-/, '');
+                return aliases[mod] ?? aliases[stripped] ?? stripped;
+            };
+            const moduleOf = (href: string): string => {
+                const m = href.match(/#\/([^/?#]+)/);
+                return m ? canonical(m[1].toLowerCase()) : '';
+            };
+            const visibleModules = new Set<string>();
+            const visibleLabels = new Set<string>();
             document
                 .querySelectorAll<HTMLAnchorElement>('.navbar a.top-nav-link[href]')
-                .forEach((a) => visibleHrefs.add(a.getAttribute('href') ?? ''));
+                .forEach((a) => {
+                    visibleModules.add(moduleOf(a.getAttribute('href') ?? ''));
+                    visibleLabels.add((a.textContent ?? '').trim().toLowerCase().replace(/\s+/g, ' '));
+                });
+            // Current module is always rendered as the active tab, so
+            // its More duplicate is redundant whatever its href form.
+            visibleModules.add(moduleOf(window.location.hash));
 
             document
                 .querySelectorAll<HTMLElement>('ul.nav-collapsed-items')
@@ -137,8 +180,9 @@ export class ExtensionModule {
                     }
                     const redundant = Array.from(items).every((a) => {
                         const href = a.getAttribute('href') ?? '';
-                        const isHome = /(^|\/)#\/home(\?|$)/.test(href) || href.endsWith('#/home');
-                        return isHome || visibleHrefs.has(href);
+                        const mod = moduleOf(href);
+                        const label = (a.textContent ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+                        return mod === 'home' || visibleModules.has(mod) || visibleLabels.has(label);
                     });
                     const display = redundant ? 'none' : '';
                     if (more.style.display !== display) {
@@ -162,5 +206,1062 @@ export class ExtensionModule {
             });
         });
         observer.observe(document.body, {childList: true, subtree: true});
+    }
+
+    // Prod parity: labelled "Create" button vs stock 8.10.4 "+" Quick
+    // Actions. Advocase layer only -- BC Gov layer keeps stock "+"
+    // (hence JS here, not bcgovTheme CSS, which is shared).
+    //
+    // Stock markup (base-navbar.component.html, verified vs the
+    // 8.6-era overlay the prod "Create" was built from, same classes):
+    //   div.action-new.action-dropdown[ngbDropdown]
+    //     > ul.navbar-nav > li.global-link-item
+    //       > a.action-link.primary-global-link[ngbDropdownToggle]
+    //           (prod overlay added .custom-create + <div>Create</div>
+    //            + caret svg; stock renders a "+" scrm-image icon)
+    //       > ul.dropdown-menu (quick-action items)
+    // We only append a text span inside the toggle anchor and set
+    // aria-label/title. The ngbDropdownToggle handler, menu items and
+    // routing are untouched; the "+" icon is hidden by
+    // installNoDropdownIcons() below (prod is text-only "Create",
+    // and the plus rendered misaligned under the label). Inline
+    // styles, not a stylesheet: no bcgovTheme change, nothing leaks
+    // into the BC Gov layer, and the span inherits BC Sans from body.
+    // Idempotent (class check) so the observer cannot loop; Angular
+    // re-rendering the navbar drops the span and the observer re-adds
+    // it. If stock markup changes on upgrade, selector matches
+    // nothing and stock "+" returns -- cosmetic fallback only.
+    // Width: ~55px. Navbar already nowrap (bcgovTheme v3) and
+    // redundant More is hidden above, so no wrap expected at
+    // Large/XLarge tab limits; verify at Large after applying.
+    private static createLabelInstalled = false;
+
+    private installCreateLabel(): void {
+        if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') {
+            return;
+        }
+        if (ExtensionModule.createLabelInstalled) {
+            return;
+        }
+        ExtensionModule.createLabelInstalled = true;
+
+        const apply = (): void => {
+            document
+                .querySelectorAll<HTMLAnchorElement>('.top-panel .action-new a.action-link.primary-global-link')
+                .forEach((a) => {
+                    if (a.querySelector('.advocase-create-label')) {
+                        return;
+                    }
+                    // Already labelled (e.g. future stock adds text): leave it.
+                    if ((a.textContent ?? '').trim().length > 0) {
+                        return;
+                    }
+                    const span = document.createElement('span');
+                    span.className = 'advocase-create-label';
+                    span.textContent = 'Create';
+                    span.style.cssText =
+                        'color:inherit;font-weight:600;white-space:nowrap;vertical-align:middle;';
+                    a.appendChild(span);
+                    const caret = document.createElement('span');
+                    caret.className = 'advocase-create-caret';
+                    caret.textContent = '\u25BE';
+                    caret.setAttribute('aria-hidden', 'true');
+                    a.appendChild(caret);
+                    a.setAttribute('aria-label', 'Create');
+                    a.setAttribute('title', 'Create');
+                    a.style.display = 'inline-flex';
+                    a.style.alignItems = 'center';
+                });
+        };
+
+        apply();
+        let scheduled = false;
+        const observer = new MutationObserver(() => {
+            if (scheduled) {
+                return;
+            }
+            scheduled = true;
+            requestAnimationFrame(() => {
+                scheduled = false;
+                apply();
+            });
+        });
+        observer.observe(document.body, {childList: true, subtree: true});
+    }
+
+    // Prod parity: no icons in module dropdowns, text-only "Create".
+    // Advocase layer only -- BC Gov layer keeps stock icons (hence a
+    // style injected by advocaseExt, not bcgovTheme CSS, which is
+    // shared by both layers).
+    //
+    // Stock markup (8.10.4, verified in upstream source):
+    //  - module dropdown item: div.dropdown-menu.submenu >
+    //    div.nav-item > scrm-menu-item-link > a.sub-nav-link
+    //    containing <scrm-image> icon + label text
+    //    (base-menu-item / base-menu-item-link templates)
+    //  - Create toggle: div.action-new > a.primary-global-link >
+    //    <scrm-image class="action-btn-icon" image="plus">, to which
+    //    installCreateLabel() appends the "Create" span. The plus
+    //    icon is block-ish, so it rendered below/offset from the
+    //    label (Karim screenshot 2026-12-20); prod shows text only.
+    // Hiding both icon elements leaves clean text menus like prod.
+    // Top-nav carets, home/search/alert/user icons are NOT touched:
+    // selectors are scoped to submenu dropdown links and the
+    // action-new toggle only.
+    // Idempotent (style id check); no observer needed, CSS applies
+    // to Angular re-renders automatically. If stock markup changes
+    // on upgrade, icons simply return -- cosmetic fallback only.
+    private installNoDropdownIcons(): void {
+        if (typeof document === 'undefined') {
+            return;
+        }
+        if (document.getElementById('advocase-no-dropdown-icons')) {
+            return;
+        }
+        const style = document.createElement('style');
+        style.id = 'advocase-no-dropdown-icons';
+        style.textContent = [
+            '.top-panel .dropdown-menu.submenu a.sub-nav-link scrm-image{display:none!important;}',
+            '.top-panel .action-new a.primary-global-link scrm-image.action-btn-icon{display:none!important;}',
+            '.top-panel .action-new a.primary-global-link{display:inline-flex!important;align-items:center;}'
+        ].join('\n');
+        document.head.appendChild(style);
+    }
+
+    // Prod parity navbar shape (2026-12-20): Home as a text tab, stable
+    // module order, Create as a white dropdown button. Advocase only.
+    //
+    // Stock 8.10.4 behaviour (navbar.abstract.ts buildTabMenu +
+    // base-navbar.component.html, verified in upstream source):
+    //  - Home is an icon-only link (scrm-home-menu-item), never a tab;
+    //    'home' always goes into the More list.
+    //  - The current module is removed from the tab list, put in More,
+    //    and rendered separately FIRST (navbar.current, index 1) -- so
+    //    on Contacts the order becomes Contacts/Cases/Communications/
+    //    Reports/Knowledge Base, unlike prod's fixed order.
+    // Prod shows: Home (text) Cases Communications Contacts Reports
+    // Knowledge Base, then a white bordered "Create \u25BE" button.
+    // We get there cosmetically, no core/template change:
+    //  - hide the home icon, inject "Home" text into the home link;
+    //  - reorder the rendered top-nav <li>s to the prod order by label
+    //    (unknown modules keep relative order after the known five);
+    //  - style the Create toggle as a light bordered dropdown button
+    //    (caret added in installCreateLabel).
+    // Reorder only moves nodes when order actually differs, so the
+    // MutationObserver does not loop. Narrow widths: real overflow
+    // still lands in More and installHideRedundantMore leaves it
+    // visible. BC Gov layer untouched (advocaseExt-injected style).
+    // Upgrade risk cosmetic: markup change = stock navbar returns;
+    // check-upgrade.sh verifies the selectors still exist in stock.
+    private static navbarParityInstalled = false;
+
+    private installAdvocaseNavbarParity(): void {
+        if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') {
+            return;
+        }
+        if (ExtensionModule.navbarParityInstalled) {
+            return;
+        }
+        ExtensionModule.navbarParityInstalled = true;
+
+        if (!document.getElementById('advocase-navbar-parity')) {
+            const style = document.createElement('style');
+            style.id = 'advocase-navbar-parity';
+            style.textContent = [
+                // Home: text tab, no house icon (prod parity)
+                '.top-panel ul.home-nav scrm-image.home-icon{display:none!important;}',
+                '.top-panel a.home-nav-link{display:inline-flex!important;align-items:center;color:#fff!important;' +
+                    'font-weight:600;white-space:nowrap;padding:0 .9rem;text-decoration:none!important;}',
+                '.top-panel ul.home-nav li.nav-item.active a.home-nav-link{background:rgba(255,255,255,.14);}',
+                // No header logo in Advocase navbar (prod parity,
+                // more room for tabs). Login logo/favicon unchanged:
+                // they are not inside .top-panel.
+                'html body .top-panel nav.navbar ul.home-nav li.nav-item img.bcgov-header-logo,html body .top-panel nav.navbar scrm-home-menu-item img.bcgov-header-logo{display:none!important;}', // advocase-white-dropdowns-v4
+                // advocase-white-dropdowns: module + Create + More
+                // menus white with dark text like prod, not blue.
+                // Advocase only (injected here, not bcgovTheme CSS).
+                'html body .top-panel nav.navbar div.dropdown-menu.submenu,html body .top-panel nav.navbar div.action-new ul.dropdown-menu,html body .top-panel nav.navbar .more-menu{background:#ffffff!important;background-color:#ffffff!important;color:#1a1a1a!important;border:1px solid #c9ced6!important;border-radius:4px;box-shadow:0 6px 18px rgba(1,51,102,.18);padding:.35rem 0;}',
+                'html body .top-panel nav.navbar div.dropdown-menu.submenu div.nav-item,html body .top-panel nav.navbar div.dropdown-menu.submenu scrm-menu-item-link,html body .top-panel nav.navbar div.dropdown-menu.submenu a.sub-nav-link,html body .top-panel nav.navbar div.action-new ul.dropdown-menu li,html body .top-panel nav.navbar div.action-new ul.dropdown-menu li a,html body .top-panel nav.navbar div.action-new ul.dropdown-menu a.dropdown-item,html body .top-panel nav.navbar .more-menu .nav-item,html body .top-panel nav.navbar .more-menu .nav-item a{background:#ffffff!important;background-color:#ffffff!important;color:#013366!important;text-decoration:none!important;}',
+                'html body .top-panel nav.navbar div.dropdown-menu.submenu a.sub-nav-link span,html body .top-panel nav.navbar div.action-new ul.dropdown-menu a span,html body .top-panel nav.navbar .more-menu a span{color:#013366!important;background:transparent!important;}',
+                'html body .top-panel nav.navbar div.dropdown-menu.submenu a.sub-nav-link:hover,html body .top-panel nav.navbar div.dropdown-menu.submenu a.sub-nav-link:focus,html body .top-panel nav.navbar div.action-new ul.dropdown-menu li a:hover,html body .top-panel nav.navbar div.action-new ul.dropdown-menu a.dropdown-item:hover,html body .top-panel nav.navbar .more-menu .nav-item a:hover{background:#e9ecef!important;background-color:#e9ecef!important;color:#013366!important;}',
+                'html body .top-panel nav.navbar div.dropdown-menu.submenu a.sub-nav-link.active,html body .top-panel nav.navbar div.action-new ul.dropdown-menu a.active,html body .top-panel nav.navbar .more-menu a.active{background:#dee2e6!important;background-color:#dee2e6!important;color:#013366!important;}',
+                'html body .top-panel nav.navbar div.dropdown-menu .dropdown-header{background:#ffffff!important;color:#5a6b7c!important;font-weight:700;}',
+                // Create: white/light bordered dropdown button (prod)
+                '.top-panel .action-new a.primary-global-link{background:#fff!important;color:#013366!important;' +
+                    'border:1px solid #c9ced6;border-radius:4px;padding:.32rem .8rem;margin:0 .6rem;' +
+                    'gap:.45rem;line-height:1.2;text-decoration:none!important;align-self:center;}',
+                '.top-panel .action-new a.primary-global-link:hover,' +
+                    '.top-panel .action-new a.primary-global-link:focus{background:#eef2f7!important;color:#013366!important;}',
+                '.top-panel .action-new .advocase-create-caret{font-size:.72em;line-height:1;}'
+            ].join('\n');
+            document.head.appendChild(style);
+        }
+
+        const order = ['cases', 'communications', 'meetings', 'contacts', 'reports', 'knowledge base'];
+        const rank = (li: Element): number => {
+            const label = (li.querySelector('a.top-nav-link')?.textContent ?? '').trim().toLowerCase();
+            const i = order.indexOf(label);
+            return i === -1 ? order.length : i;
+        };
+
+        const apply = (): void => {
+            // Home text label (icon hidden by style above)
+            document.querySelectorAll<HTMLAnchorElement>('.top-panel a.home-nav-link').forEach((a) => {
+                if (!a.querySelector('.advocase-home-label')) {
+                    const span = document.createElement('span');
+                    span.className = 'advocase-home-label';
+                    span.textContent = 'Home';
+                    a.appendChild(span);
+                    a.setAttribute('aria-label', 'Home');
+                    a.setAttribute('title', 'Home');
+                }
+            });
+            // Stable prod order: undo stock current-module-first
+            document.querySelectorAll<HTMLElement>('.top-panel ul.navbar-nav').forEach((ul) => {
+                const items = Array.from(ul.children).filter(
+                    (li) => li.classList.contains('top-nav') && li.querySelector('a.top-nav-link')
+                );
+                if (items.length < 2) {
+                    return;
+                }
+                const sorted = [...items].sort((x, y) => rank(x) - rank(y));
+                if (sorted.some((li, i) => li !== items[i])) {
+                    sorted.forEach((li) => ul.appendChild(li));
+                }
+            });
+        };
+
+        apply();
+        let scheduled = false;
+        const observer = new MutationObserver(() => {
+            if (scheduled) {
+                return;
+            }
+            scheduled = true;
+            requestAnimationFrame(() => {
+                scheduled = false;
+                apply();
+            });
+        });
+        observer.observe(document.body, {childList: true, subtree: true});
+    }
+
+    // Prod parity: notification bell, no recently-viewed clock.
+    // Advocase only -- BC Gov layer keeps stock clock + bell.
+    //
+    // Stock 8.10.4 (base-navbar.component.html, verified upstream):
+    //  - Recently Viewed clock (div.action-history) is unconditional
+    //    in the template. ui.global_recently_viewed config only sets
+    //    how many items the dropdown lists; 0 would empty the list
+    //    but leave the clock. There is no config switch to remove
+    //    it, and overriding the whole ui parameter array from an
+    //    extension would replace every other ui setting -- so hide
+    //    it here instead. Module-dropdown "Recently Viewed" sections
+    //    (prod Communications menu) are separate and untouched.
+    //  - Notification bell (div.action-alert) already exists stock,
+    //    enabled ~2s after login (AuthService enableNotifications),
+    //    but the navbar suppresses it unless navigation modules
+    //    include 'alerts'/'Notifications' -- i.e. the user's role
+    //    must not have Alerts access disabled (ACL filter in
+    //    ModuleRegistryHandler). We cannot resurrect a component
+    //    Angular did not render, and faking a bell link would lose
+    //    the unread count/dropdown, so we only guarantee a rendered
+    //    bell is visible and ordered before the user menu. If the
+    //    bell is absent after login, check Alerts ACL for the role
+    //    (see docs/CHANGES-FROM-BASE.md) -- that is data/config,
+    //    not theme.
+    // Cosmetic fallback: markup change = clock returns / bell stock.
+    private installNotificationsParity(): void {
+        if (typeof document === 'undefined') {
+            return;
+        }
+        if (document.getElementById('advocase-notifications-parity')) {
+            return;
+        }
+        const style = document.createElement('style');
+        style.id = 'advocase-notifications-parity';
+        style.textContent = [
+            '.top-panel .action-history{display:none!important;}',
+            '.top-panel .action-alert{display:block!important;}'
+        ].join('\n');
+        document.head.appendChild(style);
+    }
+
+    // Prod parity list view (2026-12-20): white card, black
+    // mixed-case title, white bordered Filter, light-grey table
+    // header, white rows, Assigned/Status pill chips, light
+    // pagination. Advocase only -- BC Gov layer keeps blue list
+    // styling (hence injected style here, not bcgovTheme CSS).
+    // Stock selectors: scrm-list/.list-view/.list-view-header,
+    // scrm-module-title.list-view-title, .list-view-settings
+    // .settings-button, .list-view-tableactions,
+    // .list-view-table thead/.primary-table-header,
+    // .bulk-action-button/.table-action-button/.pagination-button.
+    // Chips use nth-last-child (Assigned/Status before Actions on
+    // Cases) -- no field-name class exists on stock cells.
+    // Cosmetic fallback: markup change = bcgovTheme blue returns.
+    private installAdvocaseListProdLook(): void {
+        if (typeof document === 'undefined') {
+            return;
+        }
+        if (document.getElementById('advocase-list-prod-look')) {
+            return;
+        }
+        const style = document.createElement('style');
+        style.id = 'advocase-list-prod-look';
+        style.textContent = [
+            // Grey page, white card
+            'html body scrm-list{display:block;background:#f2f2f2!important;padding:1.25rem;}',
+            'html body scrm-list .list-view{background:#fff!important;border:1px solid #d9d9d9;' +
+                'border-radius:8px;padding:1.5rem 1.75rem;box-shadow:0 1px 3px rgba(0,0,0,.06);}',
+            // Black mixed-case title (prod "Cases", not blue "CASES")
+            'html body .list-view .list-view-title,html body .list-view scrm-module-title{' +
+                'color:#1a1a1a!important;text-transform:none!important;font-weight:700;' +
+                'letter-spacing:0!important;}',
+            'html body .list-view .list-view-title *{color:#1a1a1a!important;text-transform:none!important;}',
+            'html body .list-view .list-view-hr{border-color:#e5e5e5!important;}',
+            // Filter: white bordered button, dark text/icon
+            'html body .list-view .list-view-settings .settings-button,' +
+                'html body .list-view .quick-filter-button .settings-button{' +
+                'background:#fff!important;background-color:#fff!important;color:#1a1a1a!important;' +
+                'border:1px solid #8a8a8a!important;border-radius:6px;box-shadow:none!important;}',
+            'html body .list-view .list-view-settings .settings-button:hover,' +
+                'html body .list-view .quick-filter-button .settings-button:hover{' +
+                'background:#f2f2f2!important;color:#1a1a1a!important;}',
+            'html body .list-view .list-view-settings .settings-button svg,' +
+                'html body .list-view .list-view-settings .settings-button svg path{fill:#1a1a1a!important;}',
+            // Bulk-action / pagination bars: white/light, no blue
+            'html body .list-view .list-view-tableactions,' +
+                'html body scrm-table-header .list-view-tableactions,' +
+                'html body scrm-table-footer .list-view-tableactions{' +
+                'background:#fff!important;background-color:#fff!important;color:#333!important;' +
+                'border:none!important;box-shadow:none!important;}',
+            'html body .list-view-tableactions .bulk-action,' +
+                'html body .list-view-tableactions .pagination-count,' +
+                'html body .list-view-tableactions .centre-pagination,' +
+                'html body .list-view-tableactions .pagination-label,' +
+                'html body .list-view-tableactions .pagination-range-label{color:#333!important;}',
+            'html body .list-view .bulk-action-button,html body .list-view .table-action-button,' +
+                'html body .list-view-tableactions .pagination-button{' +
+                'background:#fff!important;color:#333!important;border:1px solid #c9ced6!important;' +
+                'border-radius:4px;box-shadow:none!important;}',
+            'html body .list-view .bulk-action-button:hover,html body .list-view .table-action-button:hover,' +
+                'html body .list-view-tableactions .pagination-button:hover{' +
+                'background:#eef2f7!important;color:#013366!important;}',
+            'html body .list-view-tableactions .pagination-icons svg,' +
+                'html body .list-view-tableactions .pagination-icons svg path{fill:#333!important;}',
+            'html body .list-view .bulk-action-group .dropdown-menu,' +
+                'html body .list-view .select-action-group .dropdown-menu{' +
+                'background:#fff!important;border:1px solid #d9d9d9;}',
+            'html body .list-view .bulk-action-group .dropdown-menu a,' +
+                'html body .list-view .select-action-group .dropdown-menu a{color:#1a1a1a!important;}',
+            'html body .list-view .bulk-action-group .dropdown-menu a:hover,' +
+                'html body .list-view .select-action-group .dropdown-menu a:hover{' +
+                'background:#e9ecef!important;color:#1a1a1a!important;}',
+            // Table: light-grey header, dark text, white rows
+            'html body .list-view .list-view-table{border:1px solid #e0e0e0;border-radius:6px;' +
+                'overflow:hidden;background:#fff!important;}',
+            'html body .list-view .list-view-table thead,html body .list-view .primary-table-header,' +
+                'html body .list-view .table thead th{' +
+                'background:#f7f7f7!important;background-color:#f7f7f7!important;color:#1a1a1a!important;' +
+                'border-bottom:1px solid #e0e0e0!important;}',
+            'html body .list-view .list-view-table thead th,html body .list-view .primary-table-header th,' +
+                'html body .list-view .list-view-table thead a,html body .list-view .primary-table-header a{' +
+                'color:#1a1a1a!important;font-weight:700;}',
+            'html body .list-view .list-view-table tbody tr{background:#fff!important;' +
+                'border-bottom:1px solid #e5e5e5!important;}',
+            'html body .list-view .list-view-table tbody tr:hover{background:#f7f9fc!important;}',
+            'html body .list-view .list-view-table td{color:#1a1a1a!important;vertical-align:middle;}',
+            'html body .list-view .list-view-table td a{color:#1a1a1a!important;}',
+            'html body .list-view .list-view-table td a:hover{color:#255A90!important;}',
+            // Assigned / Status pill chips (columns before Actions)
+            'html body .list-view .list-view-table tbody td:nth-last-child(3) > *,' +
+                'html body .list-view .list-view-table tbody td:nth-last-child(2) > *{' +
+                'display:inline-block;padding:.15rem .6rem;border-radius:6px;white-space:nowrap;}',
+            'html body .list-view .list-view-table tbody td:nth-last-child(3) > *{' +
+                'background:#fdf3e0!important;border:1px solid #e8a33d!important;color:#1a1a1a!important;}',
+            'html body .list-view .list-view-table tbody td:nth-last-child(2) > *{' +
+                'background:#eef7ee!important;border:1px solid #4a9e4a!important;color:#1a1a1a!important;}',
+            // Row action icons: BC Gov blue, not purple
+            'html body .list-view .list-view-table td svg,html body .list-view .list-view-table td svg path{' +
+                'fill:#255A90!important;}'
+        ].join('\n');
+        document.head.appendChild(style);
+    }
+
+    // Prod parity filter panel (2026-12-20): right white panel,
+    // light header, Clear white / Search dark blue, saved bar
+    // light grey, title normal case. Advocase only.
+    // Stock: scrm-panel.filter-panel .card-header/.card-body,
+    // .filter-body, [field-grid-actions] scrm-button.
+    // Cosmetic fallback: markup change = stock panel returns.
+    private installAdvocaseFilterProdLook(): void {
+        if (typeof document === 'undefined') {
+            return;
+        }
+        if (document.getElementById('advocase-filter-prod-look')) {
+            return;
+        }
+        const style = document.createElement('style');
+        style.id = 'advocase-filter-prod-look';
+        style.textContent = [
+            // Title normal case: "CASES" -> "Cases"
+            'html body .list-view .list-view-title,html body .list-view scrm-module-title,' +
+                'html body .list-view .list-view-title *,html body .list-view scrm-module-title *{' +
+                'text-transform:lowercase!important;color:#1a1a1a!important;}',
+            'html body .list-view .list-view-title::first-letter,' +
+                'html body .list-view scrm-module-title::first-letter{text-transform:uppercase!important;}',
+            // Panel card white, bordered, shadow (prod right panel)
+            'html body scrm-panel.filter-panel,html body .filter-panel.panel-card,' +
+                'html body .filter-panel .panel-card{' +
+                'background:#fff!important;background-color:#fff!important;color:#1a1a1a!important;' +
+                'border:1px solid #d9d9d9!important;border-radius:8px;' +
+                'box-shadow:0 8px 28px rgba(0,0,0,.16)!important;}',
+            // Header light, dark text (not dark blue bar)
+            'html body .filter-panel .card-header{' +
+                'background:#f7f7f7!important;background-color:#f7f7f7!important;' +
+                'color:#1a1a1a!important;border-bottom:1px solid #e5e5e5!important;' +
+                'border-radius:8px 8px 0 0;padding:.85rem 1.25rem!important;}',
+            'html body .filter-panel .card-header .panel-title,' +
+                'html body .filter-panel .card-header scrm-label,' +
+                'html body .filter-panel .panel-title{color:#1a1a1a!important;font-weight:700;}',
+            'html body .filter-panel .card-header button,html body .filter-panel .close-button,' +
+                'html body .filter-panel .minimise-button{' +
+                'background:transparent!important;color:#1a1a1a!important;border:none!important;' +
+                'box-shadow:none!important;}',
+            'html body .filter-panel .card-header svg,html body .filter-panel .card-header svg path{' +
+                'fill:#1a1a1a!important;}',
+            // Body white, labels dark
+            'html body .filter-panel .card-body,html body .filter-panel .filter-body{' +
+                'background:#fff!important;background-color:#fff!important;color:#1a1a1a!important;}',
+            'html body .filter-panel label,html body .filter-panel .modal-label,' +
+                'html body .filter-panel .filter-label,html body .filter-panel .col-form-label,' +
+                'html body .filter-panel .form-check-label{color:#1a1a1a!important;font-weight:600;}',
+            'html body .filter-panel input,html body .filter-panel select,' +
+                'html body .filter-panel .form-control{' +
+                'background:#fff!important;color:#1a1a1a!important;border:1px solid #c9ced6!important;' +
+                'border-radius:6px;box-shadow:none!important;}',
+            'html body .filter-panel input:focus,html body .filter-panel select:focus,' +
+                'html body .filter-panel .form-control:focus{' +
+                'border-color:#255A90!important;box-shadow:0 0 0 2px rgba(37,90,144,.25)!important;}',
+            // Saved-filter bar light grey (not pink)
+            'html body .filter-panel [class*="saved"],html body .filter-panel [class*="save-filter"],' +
+                'html body .filter-panel .quick-filter-options,html body .filter-panel .saved-filters,' +
+                'html body .filter-panel .filter-save-container{' +
+                'background:#f2f2f2!important;background-color:#f2f2f2!important;' +
+                'color:#1a1a1a!important;border:1px solid #e0e0e0;border-radius:6px;}',
+            // Buttons: no salmon. Primary/Search dark blue, others white
+            'html body .filter-panel button,html body .filter-panel .btn{' +
+                'border-radius:6px;box-shadow:none!important;font-weight:600;}',
+            'html body .filter-panel .btn-primary,html body .filter-panel button.btn-primary,' +
+                'html body .filter-panel .filter-button,html body .filter-panel .search-button{' +
+                'background:#013366!important;background-color:#013366!important;color:#fff!important;' +
+                'border:1px solid #013366!important;}',
+            'html body .filter-panel .btn-primary:hover,html body .filter-panel .filter-button:hover,' +
+                'html body .filter-panel .search-button:hover{' +
+                'background:#1E5189!important;background-color:#1E5189!important;color:#fff!important;}',
+            'html body .filter-panel .btn-outline-primary,html body .filter-panel .btn-outline-main,' +
+                'html body .filter-panel .clear-filters-button,html body .filter-panel .clear-button{' +
+                'background:#fff!important;background-color:#fff!important;color:#1a1a1a!important;' +
+                'border:1px solid #8a8a8a!important;}',
+            'html body .filter-panel .btn-outline-primary:hover,' +
+                'html body .filter-panel .clear-filters-button:hover{background:#f2f2f2!important;}',
+            // Grid actions order: Clear first (white), Search last (dark blue)
+            'html body .filter-panel [field-grid-actions] scrm-button:first-child button,' +
+                'html body .filter-panel .field-grid-actions scrm-button:first-child button{' +
+                'background:#fff!important;background-color:#fff!important;color:#1a1a1a!important;' +
+                'border:1px solid #8a8a8a!important;}',
+            'html body .filter-panel [field-grid-actions] scrm-button:last-child button,' +
+                'html body .filter-panel .field-grid-actions scrm-button:last-child button{' +
+                'background:#013366!important;background-color:#013366!important;color:#fff!important;' +
+                'border:1px solid #013366!important;}',
+            'html body .filter-panel [field-grid-actions] scrm-button:last-child button:hover{' +
+                'background:#1E5189!important;background-color:#1E5189!important;}',
+            // Desktop: right-side overlay panel like prod
+            '@media (min-width:992px){' +
+                'html body scrm-panel.filter-panel{position:fixed!important;top:76px;right:24px;' +
+                'width:min(430px,92vw);max-height:calc(100vh - 100px);overflow-y:auto;z-index:1050;}' +
+                'html body .filter-panel .filter-body scrm-field-grid .row,' +
+                'html body .filter-panel .filter-body .row{flex-direction:column;}' +
+                'html body .filter-panel .filter-body [class*="col-"]{max-width:100%!important;' +
+                'flex:0 0 100%!important;width:100%!important;}}'
+        ].join('\n');
+        document.head.appendChild(style);
+    }
+
+
+
+
+
+
+
+    // Dashboard final v2 prod look (2026-12-20). Advocase only.
+    // Inline !important styles + observer: BC Gov legacy CSS in the
+    // dashboard iframe outranked the v1 stylesheet.
+    private installAdvocaseDashboardFinal(): void {
+        if (typeof document === 'undefined') { return; }
+        const set = (el: Element | null, props: { [k: string]: string }): void => {
+            if (!el) { return; }
+            const s = (el as HTMLElement).style;
+            Object.keys(props).forEach((k) => s.setProperty(k, props[k], 'important'));
+        };
+        const setAll = (doc: Document, sel: string,
+            props: { [k: string]: string }): void => {
+            doc.querySelectorAll(sel).forEach((el) => set(el, props));
+        };
+        const hoverCss = [
+            '#dashboard #tab-actions ul.dropdown-menu li a:hover,',
+            '#dashboard #tab-actions ul.dropdown-menu li:hover a{',
+            'background:#e9ecef!important;color:#1a1a1a!important;}',
+            '#dashboard #tab-actions>a.dropdown-toggle:hover{',
+            'background:#f2f2f2!important;color:#1a1a1a!important;}',
+            '#dashboard .advocase-add-dashlets:hover{',
+            'background:#1e5189!important;color:#fff!important;}'
+        ].join('');
+        const fix = (frame: HTMLIFrameElement): void => {
+            try {
+                const doc = frame.contentDocument;
+                if (!doc || !doc.body) { return; }
+                if (!doc.querySelector('#dashboard, .dashletcontainer')) { return; }
+                let style = doc.getElementById('advocase-dashboard-final-v2');
+                if (!style) {
+                    style = doc.createElement('style');
+                    style.id = 'advocase-dashboard-final-v2';
+                    style.textContent = hoverCss;
+                }
+                if (doc.head && doc.head.lastChild !== style) {
+                    doc.head.appendChild(style);
+                }
+                set(doc.body, {'background': '#f2f2f2'});
+                // Title row layout
+                setAll(doc, '#dashboard ul.nav-dashboard', {
+                    'display': 'flex', 'align-items': 'center', 'width': '100%',
+                    'background': 'transparent', 'border': 'none',
+                    'margin': '0 0 1rem', 'padding': '0', 'list-style': 'none'
+                });
+                setAll(doc, '#dashboard ul.nav-dashboard > li', {
+                    'float': 'none', 'background': 'transparent',
+                    'border': 'none', 'margin': '0', 'box-shadow': 'none'
+                });
+                // "Dashboard" plain title, NO blue box
+                const tab = doc.querySelector(
+                    '#dashboard ul.nav-dashboard li.active a');
+                if (tab) {
+                    if ((tab.textContent || '').trim() !== 'Dashboard') {
+                        tab.textContent = 'Dashboard';
+                    }
+                    set(tab, {
+                        'background': 'transparent', 'background-color': 'transparent',
+                        'background-image': 'none', 'color': '#1a1a1a',
+                        'border': 'none', 'box-shadow': 'none',
+                        'font-size': '24px', 'line-height': '1.2',
+                        'font-weight': '400', 'text-transform': 'none',
+                        'padding': '0', 'margin': '0', 'cursor': 'default'
+                    });
+                    set(tab.closest('li'), {
+                        'margin-right': 'auto', 'background': 'transparent',
+                        'border': 'none', 'box-shadow': 'none'
+                    });
+                }
+                // More Actions white, Add Dashlets DARK BLUE (prod)
+                const toggle = doc.querySelector(
+                    '#dashboard #tab-actions > a.dropdown-toggle');
+                if (toggle) {
+                    const label = (toggle.textContent || '')
+                        .replace(/\s+/g, ' ').trim();
+                    if (label.indexOf('More Actions') < 0) {
+                        const caret = toggle.querySelector('.caret, i, svg');
+                        toggle.textContent = 'More Actions ';
+                        if (caret) { toggle.appendChild(caret); }
+                    }
+                    set(toggle, {
+                        'display': 'inline-flex', 'align-items': 'center',
+                        'height': '44px', 'padding': '0 18px',
+                        'background': '#fff', 'background-color': '#fff',
+                        'background-image': 'none', 'color': '#1a1a1a',
+                        'border': '1px solid #1a1a1a', 'border-radius': '6px',
+                        'box-shadow': 'none', 'font-size': '16px',
+                        'font-weight': '700', 'text-transform': 'none',
+                        'text-decoration': 'none', 'cursor': 'pointer',
+                        'box-sizing': 'border-box', 'vertical-align': 'middle'
+                    });
+                    setAll(doc, '#dashboard #tab-actions > a.dropdown-toggle *',
+                        {'color': '#1a1a1a', 'background': 'transparent'});
+                    const li = toggle.closest('li') || toggle.parentElement;
+                    if (li && li.parentElement
+                        && !doc.querySelector('.advocase-add-dashlets')) {
+                        const add = doc.createElement('button');
+                        add.type = 'button';
+                        add.className = 'advocase-add-dashlets';
+                        add.textContent = 'Add Dashlets';
+                        add.addEventListener('click', () => {
+                            const item = Array.from(doc.querySelectorAll(
+                                '#tab-actions ul.dropdown-menu a,'
+                                + ' #tab-actions ul.dropdown-menu .button'))
+                                .find((e) => (e.textContent || '').trim()
+                                    === 'Add Dashlets');
+                            if (item) { (item as HTMLElement).click(); }
+                            else { (toggle as HTMLElement).click(); }
+                        });
+                        const wrap = doc.createElement('li');
+                        wrap.appendChild(add);
+                        li.parentElement.insertBefore(wrap, li.nextSibling);
+                    }
+                }
+                setAll(doc, '#dashboard .advocase-add-dashlets', {
+                    'display': 'inline-flex', 'align-items': 'center',
+                    'height': '44px', 'padding': '0 18px',
+                    'background': '#013366', 'background-color': '#013366',
+                    'background-image': 'none', 'color': '#fff',
+                    'border': '1px solid #013366', 'border-radius': '6px',
+                    'box-shadow': 'none', 'font-size': '16px',
+                    'font-weight': '700', 'text-transform': 'none',
+                    'cursor': 'pointer', 'box-sizing': 'border-box',
+                    'vertical-align': 'middle', 'margin-left': '.75rem'
+                });
+                // Dropdown white; Add Tab / Edit Tabs only
+                setAll(doc, '#dashboard #tab-actions ul.dropdown-menu', {
+                    'background': '#fff', 'background-color': '#fff',
+                    'background-image': 'none', 'border': '1px solid #d9d9d9',
+                    'border-radius': '8px',
+                    'box-shadow': '0 4px 16px rgba(0,0,0,.15)',
+                    'padding': '.35rem', 'min-width': '220px'
+                });
+                doc.querySelectorAll(
+                    '#dashboard #tab-actions ul.dropdown-menu li'
+                ).forEach((item) => {
+                    const text = (item.textContent || '')
+                        .replace(/\s+/g, ' ').trim();
+                    if (text === 'Add Dashlets') {
+                        set(item, {'display': 'none'});
+                        return;
+                    }
+                    set(item, {
+                        'display': 'block', 'background': '#fff',
+                        'background-color': '#fff', 'border': 'none',
+                        'box-shadow': 'none', 'margin': '0', 'padding': '0'
+                    });
+                    item.querySelectorAll('a, .button, span').forEach((a) => {
+                        set(a, {
+                            'display': 'block', 'width': '100%',
+                            'box-sizing': 'border-box', 'background': '#fff',
+                            'background-color': '#fff',
+                            'background-image': 'none', 'color': '#1a1a1a',
+                            'border': 'none', 'box-shadow': 'none',
+                            'text-align': 'left', 'text-transform': 'none',
+                            'font-weight': '400', 'padding': '.55rem .8rem',
+                            'border-radius': '4px', 'text-decoration': 'none'
+                        });
+                    });
+                });
+                // Dashlets: white card, FULL dark header, title inside
+                doc.querySelectorAll('.dashletcontainer').forEach((panel) => {
+                    set(panel, {
+                        'background': '#fff', 'border': '1px solid #d9d9d9',
+                        'border-radius': '8px', 'box-shadow': 'none',
+                        'overflow': 'hidden', 'margin-bottom': '1rem'
+                    });
+                    panel.querySelectorAll(
+                        '.hd, .hd .tl, .hd .hd-center, .hd .tr, .hd table, .hd td'
+                    ).forEach((h) => set(h, {
+                        'background': '#013366', 'background-color': '#013366',
+                        'background-image': 'none', 'color': '#fff',
+                        'border': 'none', 'box-shadow': 'none'
+                    }));
+                    set(panel.querySelector('.hd'), {
+                        'width': '100%', 'box-sizing': 'border-box',
+                        'min-height': '44px', 'margin': '0',
+                        'padding': '.35rem .75rem',
+                        'border-radius': '8px 8px 0 0'
+                    });
+                    set(panel.querySelector(
+                        '.hd p.dashboard-panel-header-text'),
+                        {'display': 'none'});
+                    set(panel.querySelector('.dashletToolSet'), {
+                        'text-align': 'right', 'white-space': 'nowrap'
+                    });
+                    panel.querySelectorAll('.dashletToolSet a, .hd .icon')
+                        .forEach((a) => set(a, {
+                            'color': '#fff', 'visibility': 'visible',
+                            'opacity': '1', 'background': 'transparent'
+                        }));
+                    panel.querySelectorAll('.dashletToolSet svg')
+                        .forEach((a) => set(a, {'fill': '#fff', 'color': '#fff'}));
+                    const body = panel.querySelector('.bd .bd-center, .bd');
+                    if (body) {
+                        set(body, {
+                            'background': '#fff', 'background-color': '#fff',
+                            'color': '#1a1a1a', 'border': 'none'
+                        });
+                        const titleEl = panel.querySelector(
+                            '.hd p.dashboard-panel-header-text');
+                        const title = titleEl
+                            ? (titleEl.textContent || '')
+                                .replace(/\s+/g, ' ').trim() : '';
+                        if (title && !body.querySelector('.advocase-dashlet-title')) {
+                            const h = doc.createElement('div');
+                            h.className = 'advocase-dashlet-title';
+                            h.textContent = title;
+                            body.insertBefore(h, body.firstChild);
+                        }
+                        set(body.querySelector('.advocase-dashlet-title'), {
+                            'font-size': '24px', 'font-weight': '700',
+                            'color': '#1a1a1a', 'margin': '.75rem 1rem 1rem'
+                        });
+                    }
+                    // Table header light grey, DARK text everywhere
+                    panel.querySelectorAll(
+                        '.dashletPanel thead, .dashletPanel thead tr,'
+                        + ' .dashletPanel thead th, .dashletPanel .list tr th'
+                    ).forEach((th) => set(th, {
+                        'background': '#f2f2f2', 'background-color': '#f2f2f2',
+                        'background-image': 'none', 'color': '#1a1a1a',
+                        'border': 'none',
+                        'border-bottom': '1px solid #d9d9d9',
+                        'border-radius': '0', 'box-shadow': 'none'
+                    }));
+                    panel.querySelectorAll('.dashletPanel thead th *')
+                        .forEach((el) => set(el, {
+                            'background': 'transparent',
+                            'background-color': 'transparent',
+                            'color': '#1a1a1a', 'fill': '#1a1a1a'
+                        }));
+                    // Pagination light, icons/labels VISIBLE
+                    panel.querySelectorAll(
+                        '.pagination, .pagination td, .pagination tr'
+                    ).forEach((el) => set(el, {
+                        'background': '#fff', 'background-color': '#fff',
+                        'background-image': 'none', 'color': '#1a1a1a',
+                        'border': 'none'
+                    }));
+                    panel.querySelectorAll('.pagination td *')
+                        .forEach((el) => set(el, {
+                            'color': '#1a1a1a', 'fill': '#1a1a1a',
+                            'visibility': 'visible', 'opacity': '1'
+                        }));
+                    panel.querySelectorAll('.pagination img')
+                        .forEach((el) => set(el, {
+                            'filter': 'invert(0.85)', 'opacity': '1',
+                            'visibility': 'visible'
+                        }));
+                    const labels = ['<<', '<', '>', '>>'];
+                    panel.querySelectorAll(
+                        '.pagination button, .pagination a,'
+                        + ' .pagination input[type="button"],'
+                        + ' .pagination input[type="image"]'
+                    ).forEach((btn, i) => {
+                        set(btn, {
+                            'background': '#fff', 'background-color': '#fff',
+                            'color': '#1a1a1a', 'border': '1px solid #d9d9d9',
+                            'border-radius': '4px', 'min-width': '32px',
+                            'min-height': '32px', 'cursor': 'pointer'
+                        });
+                        const hasText = (btn.textContent || '').trim() !== ''
+                            || btn.querySelector('img, svg') !== null;
+                        if (!hasText) {
+                            const hint = btn.getAttribute('title')
+                                || btn.getAttribute('aria-label') || '';
+                            btn.textContent = /first/i.test(hint) ? '<<'
+                                : /prev/i.test(hint) ? '<'
+                                : /next/i.test(hint) ? '>'
+                                : /last/i.test(hint) ? '>>'
+                                : (labels[i] || '>');
+                        }
+                    });
+                });
+                // Re-apply when the iframe DOM changes (dropdown opens)
+                const w = doc.defaultView as any;
+                if (w && !w.__advocaseDashFinalV2) {
+                    w.__advocaseDashFinalV2 = true;
+                    new w.MutationObserver(() => fix(frame))
+                        .observe(doc.body, {childList: true, subtree: true});
+                }
+            } catch (e) { /* stock dashboard stays */ }
+        };
+        const scan = (): void => {
+            document.querySelectorAll('iframe').forEach((f) => {
+                const frame = f as HTMLIFrameElement;
+                fix(frame);
+                if (!frame.dataset.advocaseDashFinalV2) {
+                    frame.dataset.advocaseDashFinalV2 = '1';
+                    frame.addEventListener('load', () => fix(frame));
+                }
+            });
+        };
+        scan();
+        new MutationObserver(scan).observe(document.body,
+            {childList: true, subtree: true});
+        setInterval(scan, 1500);
+    }
+
+
+    // All-fix v2 (2026-12-20). Advocase only: Export above table,
+    // normal tick checkbox, Add Dashlets modal, dropdown item gone.
+    private installAdvocaseAllFixV2(): void {
+        if (typeof document === 'undefined') { return; }
+        if (!document.getElementById('advocase-all-fix-v2')) {
+            const style = document.createElement('style');
+            style.id = 'advocase-all-fix-v2';
+            style.textContent = [
+                // Bulk bars gone totally, top and bottom (kept in DOM)
+                'html body .list-view .list-view-tableactions,' +
+                    'html body scrm-table-header .list-view-tableactions,' +
+                    'html body scrm-table-footer .list-view-tableactions,' +
+                    'html body .list-view .bulk-action-group,' +
+                    'html body .list-view scrm-bulk-action{display:none!important;}',
+                'html body.advocase-bulk-open-fix .list-view-tableactions,' +
+                    'html body.advocase-bulk-open-fix .bulk-action-group{' +
+                    'display:block!important;opacity:0!important;' +
+                    'pointer-events:none!important;position:absolute!important;' +
+                    'left:-9999px!important;top:0!important;}',
+                // Room for the Export bar above the table while selected
+                'html body.advocase-export-open .list-view{' +
+                    'margin-top:54px!important;}',
+                // Row checkboxes clickable; normal tick, not stock red X
+                // (suite8 _checkbox.scss uses checkbox_cross.svg)
+                'html body .list-view tbody input[type="checkbox"],' +
+                    'html body .list-view tbody label{' +
+                    'pointer-events:auto!important;cursor:pointer!important;}',
+                'html body .list-view .checkbox-container input:checked' +
+                    ' ~ .checkmark,html body .list-view' +
+                    ' .select-action-group .checkbox-container' +
+                    ' input:checked ~ .checkmark{' +
+                    'background:#013366!important;' +
+                    'background-color:#013366!important;' +
+                    'background-image:none!important;' +
+                    'border-color:#013366!important;}',
+                'html body .list-view .checkbox-container' +
+                    ' input:checked ~ .checkmark:after,' +
+                    'html body .list-view .select-action-group' +
+                    ' .checkbox-container input:checked ~ .checkmark:after{' +
+                    'content:"\\2713"!important;display:block!important;' +
+                    'background:none!important;background-image:none!important;' +
+                    'color:#fff!important;font-size:14px!important;' +
+                    'font-weight:700!important;line-height:1!important;' +
+                    'text-align:center!important;width:auto!important;' +
+                    'height:auto!important;left:50%!important;top:50%!important;' +
+                    'transform:translate(-50%,-50%)!important;}',
+                'html body .list-view .checkbox-container' +
+                    ' input:indeterminate ~ .checkmark:after{' +
+                    'content:"\\2013"!important;display:block!important;' +
+                    'background:none!important;background-image:none!important;' +
+                    'color:#013366!important;font-size:14px!important;' +
+                    'font-weight:700!important;line-height:1!important;' +
+                    'text-align:center!important;width:auto!important;' +
+                    'height:auto!important;left:50%!important;top:50%!important;' +
+                    'transform:translate(-50%,-50%)!important;}',
+                // Export bar: absolute, above table left (positioned in JS)
+                '.advocase-export-bar-v2{display:none;position:absolute;' +
+                    'z-index:1060;align-items:center;gap:.75rem;' +
+                    'background:#fff;border:1px solid #d9d9d9;' +
+                    'border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.18);' +
+                    'padding:.6rem .9rem;font-weight:700;color:#1a1a1a;}',
+                '.advocase-export-bar-v2.advocase-show{display:flex!important;}',
+                '.advocase-export-btn-v2{background:#fff;' +
+                    'border:1px solid #1a1a1a;border-radius:6px;' +
+                    'padding:.35rem .9rem;font-weight:700;color:#1a1a1a;' +
+                    'cursor:pointer;}',
+                '.advocase-export-btn-v2:hover{background:#f2f2f2;}',
+                // Filter: right panel, one field per row (kept)
+                '@media (min-width:992px){' +
+                    'html body .filter-panel,html body scrm-panel.filter-panel,' +
+                    'html body .list-view .filter-panel{position:fixed!important;' +
+                    'top:150px!important;right:24px!important;left:auto!important;' +
+                    'width:min(430px,92vw)!important;max-width:430px!important;' +
+                    'max-height:calc(100vh - 170px)!important;overflow-y:auto!important;' +
+                    'z-index:1050!important;margin:0!important;}}',
+                'html body .filter-panel .row,html body .filter-panel .field-grid,' +
+                    'html body .filter-panel scrm-field-grid{display:block!important;}',
+                'html body .filter-panel .row>*,html body .filter-panel [class*="col-"]{' +
+                    'display:block!important;width:100%!important;max-width:100%!important;' +
+                    'flex:none!important;float:none!important;margin-bottom:.85rem!important;}'
+            ].join('\n');
+            document.head.appendChild(style);
+        }
+        const findToggle = (): HTMLElement | null => {
+            let found: HTMLElement | null = null;
+            document.querySelectorAll(
+                '.list-view .bulk-action-button,.list-view button,.list-view a'
+            ).forEach((n) => {
+                if (!found && (n.textContent || '').trim()
+                    .indexOf('Bulk Action') >= 0) {
+                    found = n as HTMLElement;
+                }
+            });
+            return found;
+        };
+        const runExport = (): void => {
+            const toggle = findToggle();
+            if (!toggle) { return; }
+            document.body.classList.add('advocase-bulk-open-fix');
+            toggle.click();
+            const pick = (tries: number): void => {
+                let done = false;
+                document.querySelectorAll(
+                    '.bulk-action-group .dropdown-menu a,' +
+                    '.bulk-action-group .dropdown-item,.list-view .dropdown-menu a'
+                ).forEach((a) => {
+                    if (!done && (a.textContent || '').trim().toLowerCase()
+                        .indexOf('export') >= 0) {
+                        (a as HTMLElement).click();
+                        done = true;
+                    }
+                });
+                if (done || tries <= 0) {
+                    document.body.classList.remove('advocase-bulk-open-fix');
+                } else {
+                    setTimeout(() => pick(tries - 1), 300);
+                }
+            };
+            setTimeout(() => pick(4), 300);
+        };
+        let bar: HTMLElement | null = null;
+        const placeBar = (): void => {
+            if (!bar) { return; }
+            const anchor = document.querySelector(
+                '.list-view table, .list-view .list-view-table, .list-view');
+            if (!anchor) { return; }
+            const r = anchor.getBoundingClientRect();
+            const top = Math.round(r.top + window.scrollY - 48);
+            const left = Math.round(r.left + window.scrollX);
+            if (bar.style.top !== top + 'px') { bar.style.top = top + 'px'; }
+            if (bar.style.left !== left + 'px') {
+                bar.style.left = left + 'px';
+            }
+        };
+        const scanList = (): void => {
+            document.querySelectorAll(
+                '.advocase-export-bar,.advocase-export-bar-v3,' +
+                '.advocase-export-bar-fix'
+            ).forEach((n) => n.remove());
+            const checked = document.querySelectorAll(
+                '.list-view tbody input[type="checkbox"]:checked');
+            if (checked.length > 0) {
+                document.body.classList.add('advocase-export-open');
+                if (!bar || !document.body.contains(bar)) {
+                    bar = document.createElement('div');
+                    bar.className = 'advocase-export-bar-v2';
+                    const label = document.createElement('span');
+                    label.className = 'advocase-export-count-v2';
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'advocase-export-btn-v2';
+                    btn.textContent = 'Export';
+                    btn.addEventListener('click', runExport);
+                    bar.appendChild(label);
+                    bar.appendChild(btn);
+                    document.body.appendChild(bar);
+                }
+                const count = bar.querySelector('.advocase-export-count-v2');
+                const text = checked.length + ' is selected';
+                if (count && count.textContent !== text) {
+                    count.textContent = text;
+                }
+                if (!bar.classList.contains('advocase-show')) {
+                    bar.classList.add('advocase-show');
+                }
+                placeBar();
+            } else {
+                document.body.classList.remove('advocase-export-open');
+                if (bar && bar.classList.contains('advocase-show')) {
+                    bar.classList.remove('advocase-show');
+                }
+            }
+        };
+        const fixDashboard = (frame: HTMLIFrameElement): void => {
+            try {
+                const doc = frame.contentDocument;
+                if (!doc || !doc.body) { return; }
+                if (!doc.querySelector('#dashboard, .dashletcontainer')) {
+                    return;
+                }
+                // Stock item is <input class="addDashlets" value=
+                // "Add Dashlets" data-toggle="modal">, NOT a link.
+                // Move it out of More Actions and remove its <li> so
+                // no styling pass can re-show it in the dropdown.
+                let stockInput = doc.querySelector(
+                    'body > input.addDashlets') as HTMLElement | null;
+                doc.querySelectorAll(
+                    '#tab-actions ul.dropdown-menu input.addDashlets,' +
+                    '#tab-actions ul.dropdown-menu input[value="Add Dashlets"]'
+                ).forEach((input) => {
+                    const el = input as HTMLElement;
+                    const li = el.closest('li');
+                    el.style.setProperty('display', 'none', 'important');
+                    doc.body.appendChild(el);
+                    if (li) { li.remove(); }
+                    stockInput = el;
+                });
+                const btn = doc.querySelector(
+                    '.advocase-add-dashlets') as HTMLElement | null;
+                if (btn && !btn.dataset.advocaseWiredV2) {
+                    const fresh = btn.cloneNode(true) as HTMLElement;
+                    fresh.dataset.advocaseWiredV2 = '1';
+                    fresh.addEventListener('click', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        const w = doc.defaultView as any;
+                        let opened = false;
+                        try {
+                            // Stock route: Bootstrap modal show fires
+                            // show.bs.modal -> showDashletsDialog()
+                            // fills #dashletsList (retrievePage.js).
+                            if (w && w.$ && w.$.fn && w.$.fn.modal
+                                && doc.querySelector('.modal-add-dashlet')) {
+                                w.$('.modal-add-dashlet').modal('show');
+                                opened = true;
+                            }
+                        } catch (e) { opened = false; }
+                        if (!opened && stockInput) {
+                            stockInput.click();
+                            opened = true;
+                        }
+                        if (opened) {
+                            // If the stock load handler was not bound
+                            // yet, the modal would sit on the loading
+                            // image: fill it once, the stock way.
+                            setTimeout(() => {
+                                try {
+                                    const list = doc.getElementById(
+                                        'dashletsList');
+                                    const modal = doc.querySelector(
+                                        '.modal-add-dashlet');
+                                    const visible = modal && (modal
+                                        .classList.contains('in')
+                                        || modal.classList.contains('show'));
+                                    const empty = list
+                                        && (list.textContent || '')
+                                            .trim() === '';
+                                    if (visible && empty && w && w.SUGAR
+                                        && w.SUGAR.mySugar
+                                        && typeof w.SUGAR.mySugar
+                                            .showDashletsDialog
+                                            === 'function') {
+                                        w.SUGAR.mySugar
+                                            .showDashletsDialog();
+                                    }
+                                } catch (e) { /* stock modal stays */ }
+                            }, 2500);
+                        }
+                    });
+                    if (btn.parentNode) {
+                        btn.parentNode.replaceChild(fresh, btn);
+                    }
+                }
+            } catch (e) { /* stock dashboard stays */ }
+        };
+        const scan = (): void => {
+            scanList();
+            document.querySelectorAll('iframe').forEach((f) => {
+                fixDashboard(f as HTMLIFrameElement);
+            });
+        };
+        scan();
+        document.addEventListener('change', scanList);
+        document.addEventListener('click', () => {
+            setTimeout(scanList, 50);
+        });
+        window.addEventListener('resize', placeBar);
+        setInterval(scan, 600);
     }
 }

@@ -541,3 +541,439 @@ body .record-pagination-container .btn:hover,
 body .record-pagination-container button:hover {
   background-color:var(--bcgov-primary) !important; color:#fff !important;
 }
+
+/* ===== v7 (2026-12-20): salmon remnants, shell side =====
+   Colour-only, shared BC Gov theme (no labels/layout). Favourite star
+   outline stayed salmon after v5: v5 set stroke on .favorite-off
+   itself, but the inner svg path carries its own stock utility class
+   (.stroke-danger-light $salmon-pink #f5aea6, base/_base.scss) --
+   a direct rule on the path beats inherited stroke from the parent
+   regardless of specificity. Target descendants explicitly. */
+body .favorite-on, body .favorite-on svg, body .favorite-on svg *,
+body scrm-favorite-toggle .favorite-on * {
+  fill:#FCBA19 !important; stroke:#FCBA19 !important;
+}
+body .favorite-off, body .favorite-off svg, body .favorite-off svg *,
+body scrm-favorite-toggle .favorite-off * {
+  fill:none !important; stroke:#FCBA19 !important;
+}
+/* Record pagination disabled state (record:true modules): keep
+   readable, not white-on-pale. Legacy twin in bcgov.css v4. */
+body .record-pagination-container .btn[disabled],
+body .record-pagination-container button[disabled],
+body .record-pagination-container .btn.disabled {
+  background-color:#E7EEF5 !important; color:#474543 !important;
+  border-color:var(--bcgov-border) !important; opacity:1 !important;
+}
+
+/* advocase-active-nav-blue-v1 */
+/* Open/hovered/active top-nav tab: lighter BC Gov blue, not stock purple-grey.
+   Covers Bootstrap .show dropdown state + aria-expanded toggle + grouped links. */
+html body .top-panel nav.navbar .nav-item.show,
+html body .top-panel nav.navbar .nav-item.show > a,
+html body .top-panel nav.navbar .nav-item.show > .nav-link,
+html body .top-panel nav.navbar .nav-item.show > .nav-link-grouped,
+html body .top-panel nav.navbar .nav-item.show > .nav-link-nongrouped,
+html body .top-panel nav.navbar a[aria-expanded="true"],
+html body .top-panel nav.navbar .nav-link[aria-expanded="true"],
+html body .top-panel nav.navbar .nav-link-grouped[aria-expanded="true"],
+html body .top-panel nav.navbar .nav-link-nongrouped[aria-expanded="true"],
+html body .top-panel nav.navbar .nav-item.active > a,
+html body .top-panel nav.navbar .nav-item.active > .nav-link,
+html body .top-panel nav.navbar .nav-item.active > .nav-link-grouped,
+html body .top-panel nav.navbar .nav-item.active > .nav-link-nongrouped,
+html body .top-panel nav.navbar .nav-item:hover > a,
+html body .top-panel nav.navbar .nav-item > a:hover,
+html body .top-panel nav.navbar .nav-item > .nav-link:hover,
+html body .top-panel nav.navbar .nav-item > .nav-link-grouped:hover,
+html body .top-panel nav.navbar .nav-item > .nav-link-nongrouped:hover,
+html body .top-panel nav.navbar .nav-link-activated {
+  background-color:#1E5189 !important;
+  background-image:none !important;
+  color:#ffffff !important;
+}
+
+/* bcgov-navbar-dropdowns-v2 */
+/* Comprehensive navbar parity: stock .nav-link-activated is dusky purple-grey
+   (components/_dropdown.scss) on scrm-menu-item-link host; user menu is
+   .global-links-dropdown/.global-user-name, bell is .action-alert
+   scrm-notifications, Create is .action-new ul.dropdown-menu, module/More
+   are .dropdown-menu.submenu/.more-menu. All white, dark text, grey hover. */
+
+/* Open / hovered / current top tab: lighter blue, never purple */
+html body .top-panel nav.navbar scrm-menu-item-link.nav-link-activated,
+html body .top-panel nav.navbar .nav-link-activated,
+html body .top-panel nav.navbar .nav-link-activated > a,
+html body .top-panel nav.navbar li.top-nav:hover .top-nav-link,
+html body .top-panel nav.navbar li.top-nav:hover .top-nav-link > a,
+html body .top-panel nav.navbar .menu-item-wrapper:hover .top-nav-link,
+html body .top-panel nav.navbar .menu-item-wrapper:hover .top-nav-link > a,
+html body .top-panel nav.navbar .nav-link-grouped:hover,
+html body .top-panel nav.navbar .nav-link-nongrouped:hover,
+html body .top-panel nav.navbar li.top-nav.active .top-nav-link,
+html body .top-panel nav.navbar li.top-nav.active .top-nav-link > a,
+html body .top-panel nav.navbar .nav-item.show > a,
+html body .top-panel nav.navbar a[aria-expanded="true"] {
+  background-color:#1E5189 !important;
+  background-image:none !important;
+  color:#ffffff !important;
+}
+
+/* Right-side toggles open/hover: lighter blue, white icon, never purple/pink */
+html body .top-panel .action-dropdown.show > ul > li > a.primary-global-link,
+html body .top-panel .global-links.show > ul > li > a.primary-global-link,
+html body .top-panel .action-dropdown > ul > li > a.primary-global-link:hover,
+html body .top-panel .global-links > ul > li > a.primary-global-link:hover,
+html body .top-panel .global-link-item:hover > a.primary-global-link {
+  background-color:#1E5189 !important;
+  color:#ffffff !important;
+}
+html body .top-panel .action-dropdown.show svg,
+html body .top-panel .action-dropdown.show svg path,
+html body .top-panel .action-dropdown.show svg polygon,
+html body .top-panel .global-links.show svg,
+html body .top-panel .global-links.show svg path,
+html body .top-panel .global-links.show svg polygon {
+  fill:#ffffff !important;
+  color:#ffffff !important;
+}
+
+/* ALL navbar dropdown containers: white */
+html body .top-panel nav.navbar .dropdown-menu,
+html body .top-panel .dropdown-menu,
+html body .top-panel .dropdown-menu.submenu,
+html body .top-panel .dropdown-menu.more-menu,
+html body .top-panel .dropdown-menu.main,
+html body .top-panel .global-links-dropdown,
+html body .top-panel .action-new .dropdown-menu,
+html body .top-panel .action-alert .dropdown-menu,
+html body .top-panel .action-history .dropdown-menu,
+html body .top-panel scrm-notifications,
+html body .top-panel .notifications {
+  background-color:#ffffff !important;
+  background-image:none !important;
+  color:#1a1a1a !important;
+  border:1px solid #c9ced6 !important;
+  box-shadow:0 6px 18px rgba(1,51,102,.18) !important;
+}
+
+/* All dropdown rows/links/text: white bg, dark text */
+html body .top-panel .dropdown-menu li,
+html body .top-panel .dropdown-menu .nav-item,
+html body .top-panel .dropdown-menu a,
+html body .top-panel .dropdown-menu .dropdown-item,
+html body .top-panel .dropdown-menu .sub-nav-link,
+html body .top-panel .dropdown-menu .action-link,
+html body .top-panel .dropdown-menu .global-links-sublink,
+html body .top-panel .dropdown-menu .new-list-item,
+html body .top-panel .dropdown-menu .new-list-item a,
+html body .top-panel .dropdown-menu scrm-logout-ui a,
+html body .top-panel .notifications-item,
+html body .top-panel .notifications-item a,
+html body .top-panel .record-thread-item,
+html body .top-panel .record-thread-item-body {
+  background-color:#ffffff !important;
+  background-image:none !important;
+  color:#1a1a1a !important;
+}
+html body .top-panel .dropdown-menu a,
+html body .top-panel .dropdown-menu .sub-nav-link,
+html body .top-panel .dropdown-menu .global-links-sublink,
+html body .top-panel .notifications-item .field-name-name a {
+  color:#013366 !important;
+}
+
+/* Headers / user name: dark blue, never purple */
+html body .top-panel .global-user-name,
+html body .top-panel .dropdown-menu .new-list-item-header,
+html body .top-panel .dropdown-menu h4.recently-viewed-header,
+html body .top-panel .dropdown-menu h4.favorite-header,
+html body .top-panel .notifications .notifications-header {
+  background-color:#ffffff !important;
+  color:#013366 !important;
+  font-weight:700 !important;
+}
+html body .top-panel .dropdown-menu hr {
+  border-top:1px solid #dee2e6 !important;
+}
+
+/* Hover/focus/active rows: light grey */
+html body .top-panel .dropdown-menu li:hover,
+html body .top-panel .dropdown-menu .nav-item:hover,
+html body .top-panel .dropdown-menu a:hover,
+html body .top-panel .dropdown-menu a:focus,
+html body .top-panel .dropdown-menu .dropdown-item:hover,
+html body .top-panel .dropdown-menu .dropdown-item:focus,
+html body .top-panel .dropdown-menu .sub-nav-link:hover,
+html body .top-panel .dropdown-menu .action-link:hover,
+html body .top-panel .dropdown-menu .global-links-sublink:hover,
+html body .top-panel .dropdown-menu .new-list-item:hover,
+html body .top-panel .dropdown-menu .new-list-item:hover a,
+html body .top-panel .dropdown-menu scrm-logout-ui a:hover,
+html body .top-panel .notifications-item:hover,
+html body .top-panel .notifications-item:hover a,
+html body .top-panel .dropdown-menu .dropdown-item.active,
+html body .top-panel .dropdown-menu a.active {
+  background-color:#e9ecef !important;
+  background-image:none !important;
+  color:#013366 !important;
+}
+
+/* Icons inside dropdowns (bell items, dismiss, snooze): BC Gov blue */
+html body .top-panel .dropdown-menu svg,
+html body .top-panel .dropdown-menu svg path,
+html body .top-panel .dropdown-menu svg polygon,
+html body .top-panel scrm-notifications svg,
+html body .top-panel scrm-notifications svg path,
+html body .top-panel scrm-notifications svg polygon {
+  fill:#255A90 !important;
+  color:#255A90 !important;
+}
+html body .top-panel .dropdown-menu .text-muted,
+html body .top-panel scrm-notifications .text-muted {
+  color:#6c757d !important;
+}
+
+/* bcgov-navbar-dropdowns-v3-no-yellow-focus */
+/* No yellow/gold lines on clicked/focused navbar menu items.
+   Earlier theme focus/active rules (BC Gov gold #FCBA19) drew yellow
+   top/bottom borders on dropdown rows. Rows now: light grey hover,
+   slightly darker grey active, subtle blue inset ring for keyboard
+   focus only (:focus-visible) so focus stays visible/accessible. */
+html body .top-panel .dropdown-menu a,
+html body .top-panel .dropdown-menu .dropdown-item,
+html body .top-panel .dropdown-menu .sub-nav-link,
+html body .top-panel .dropdown-menu .action-link,
+html body .top-panel .dropdown-menu .global-links-sublink,
+html body .top-panel .dropdown-menu .new-list-item,
+html body .top-panel .dropdown-menu .new-list-item a,
+html body .top-panel .dropdown-menu li,
+html body .top-panel .dropdown-menu .nav-item,
+html body .top-panel .dropdown-menu scrm-menu-item-link,
+html body .top-panel nav.navbar .top-nav-link,
+html body .top-panel nav.navbar .top-nav-link > a {
+  border-top-color:transparent !important;
+  border-bottom-color:transparent !important;
+  outline:none !important;
+}
+html body .top-panel .dropdown-menu a:hover,
+html body .top-panel .dropdown-menu .dropdown-item:hover,
+html body .top-panel .dropdown-menu .sub-nav-link:hover,
+html body .top-panel .dropdown-menu .action-link:hover,
+html body .top-panel .dropdown-menu .global-links-sublink:hover,
+html body .top-panel .dropdown-menu .new-list-item:hover,
+html body .top-panel .dropdown-menu .new-list-item:hover a,
+html body .top-panel .dropdown-menu li:hover,
+html body .top-panel .dropdown-menu .nav-item:hover {
+  background-color:#e9ecef !important;
+  background-image:none !important;
+  color:#013366 !important;
+  border-top-color:transparent !important;
+  border-bottom-color:transparent !important;
+  outline:none !important;
+  box-shadow:none !important;
+}
+html body .top-panel .dropdown-menu a:active,
+html body .top-panel .dropdown-menu .dropdown-item:active,
+html body .top-panel .dropdown-menu .dropdown-item.active,
+html body .top-panel .dropdown-menu a.active,
+html body .top-panel .dropdown-menu .sub-nav-link:active,
+html body .top-panel .dropdown-menu .action-link:active,
+html body .top-panel .dropdown-menu .global-links-sublink:active,
+html body .top-panel nav.navbar .top-nav-link:active,
+html body .top-panel nav.navbar .top-nav-link > a:active {
+  background-color:#dee2e6 !important;
+  background-image:none !important;
+  color:#013366 !important;
+  border-top-color:transparent !important;
+  border-bottom-color:transparent !important;
+  outline:none !important;
+  box-shadow:none !important;
+}
+/* Mouse click focus: no ring. Keyboard focus: subtle blue inset ring. */
+html body .top-panel .dropdown-menu a:focus:not(:focus-visible),
+html body .top-panel .dropdown-menu .dropdown-item:focus:not(:focus-visible),
+html body .top-panel .dropdown-menu .sub-nav-link:focus:not(:focus-visible),
+html body .top-panel nav.navbar .top-nav-link > a:focus:not(:focus-visible) {
+  outline:none !important;
+  box-shadow:none !important;
+  border-top-color:transparent !important;
+  border-bottom-color:transparent !important;
+}
+html body .top-panel .dropdown-menu a:focus-visible,
+html body .top-panel .dropdown-menu .dropdown-item:focus-visible,
+html body .top-panel .dropdown-menu .sub-nav-link:focus-visible,
+html body .top-panel .dropdown-menu .action-link:focus-visible,
+html body .top-panel .dropdown-menu .global-links-sublink:focus-visible,
+html body .top-panel nav.navbar .top-nav-link > a:focus-visible {
+  outline:none !important;
+  box-shadow:inset 0 0 0 2px #255A90 !important;
+  border-top-color:transparent !important;
+  border-bottom-color:transparent !important;
+  background-color:#e9ecef !important;
+  color:#013366 !important;
+}
+
+/* bcgov-navbar-dropdowns-v4-no-yellow-stock-position */
+/* Yellow click lines: kill on EVERY element inside navbar dropdowns,
+   every state. v3 only cleared border colour on the link itself; the
+   lines live on the row host (div.nav-item / scrm-menu-item-link) as
+   border shorthand or inset box-shadow. Container keeps its own
+   border/shadow (rule below re-asserts it). */
+html body .top-panel .dropdown-menu *,
+html body .top-panel .dropdown-menu *:hover,
+html body .top-panel .dropdown-menu *:focus,
+html body .top-panel .dropdown-menu *:active,
+html body .top-panel .global-links-dropdown *,
+html body .top-panel .global-links-dropdown *:hover,
+html body .top-panel .global-links-dropdown *:focus,
+html body .top-panel .global-links-dropdown *:active,
+html body .top-panel scrm-notifications *,
+html body .top-panel scrm-notifications *:hover,
+html body .top-panel scrm-notifications *:focus,
+html body .top-panel scrm-notifications *:active {
+  border-top:none !important;
+  border-bottom:none !important;
+  box-shadow:none !important;
+  outline:none !important;
+}
+/* Keyboard focus stays visible: subtle blue inset ring, link only. */
+html body .top-panel .dropdown-menu a:focus-visible,
+html body .top-panel .dropdown-menu .sub-nav-link:focus-visible,
+html body .top-panel .global-links-dropdown a:focus-visible {
+  box-shadow:inset 0 0 0 2px #255A90 !important;
+  background-color:#e9ecef !important;
+  color:#013366 !important;
+}
+/* Stock dropdown positioning: module/More menus align to left edge of
+   their tab (Bootstrap default), no transform/margin offset from us. */
+html body .top-panel nav.navbar .dropdown-menu.submenu,
+html body .top-panel nav.navbar .dropdown-menu.more-menu,
+html body .top-panel nav.navbar .dropdown-menu.main {
+  left:0 !important;
+  right:auto !important;
+  transform:none !important;
+  margin-left:0 !important;
+  margin-top:0 !important;
+}
+/* Right-side menus stay right-aligned (stock), no left overflow. */
+html body .top-panel .action-new .dropdown-menu,
+html body .top-panel .action-alert .dropdown-menu,
+html body .top-panel .action-history .dropdown-menu,
+html body .top-panel .global-links-dropdown,
+html body .top-panel .dropdown-menu.dropdown-menu-right {
+  left:auto !important;
+  right:0 !important;
+  transform:none !important;
+  margin-right:0 !important;
+}
+/* Re-assert container frame after descendant reset above. */
+html body .top-panel .dropdown-menu,
+html body .top-panel .global-links-dropdown {
+  border:1px solid #c9ced6 !important;
+  box-shadow:0 6px 18px rgba(1,51,102,.18) !important;
+}
+
+/* bcgov-navbar-dropdowns-v5-gold-row-fix */
+/* Yellow lines between submenu rows: our active-tab gold rule
+   (body .top-panel .nav-item.active .nav-link) also matches submenu
+   links. Clear it inside dropdowns with higher specificity.
+   Gold stays on the top tab only. */
+html body .top-panel nav.navbar .navbar-nav .nav-item.active .dropdown-menu.submenu .nav-item .nav-link,
+html body .top-panel nav.navbar .navbar-nav .nav-item.active .dropdown-menu.submenu .nav-item a,
+html body .top-panel nav.navbar .dropdown-menu.submenu .nav-item .sub-nav-link,
+html body .top-panel nav.navbar .dropdown-menu.submenu .nav-item a.sub-nav-link,
+html body .top-panel nav.navbar .dropdown-menu .nav-item .nav-link,
+html body .top-panel nav.navbar .dropdown-menu .nav-item a {
+  border-top:none !important;
+  border-bottom:none !important;
+  box-shadow:none !important;
+  outline:none !important;
+  background-color:transparent !important;
+  color:#013366 !important;
+}
+html body .top-panel nav.navbar .dropdown-menu.submenu .nav-item:hover .sub-nav-link,
+html body .top-panel nav.navbar .dropdown-menu.submenu .nav-item:hover a,
+html body .top-panel nav.navbar .dropdown-menu .nav-item:hover a {
+  background-color:#e9ecef !important;
+  border-top:none !important;
+  border-bottom:none !important;
+  box-shadow:none !important;
+}
+/* Dividers / pseudo-elements inside any navbar dropdown: light grey
+   or nothing, never gold. */
+html body .top-panel nav.navbar .dropdown-menu hr,
+html body .top-panel nav.navbar .dropdown-menu .dropdown-divider,
+html body .top-panel nav.navbar .global-links-dropdown hr,
+html body .top-panel nav.navbar .global-links-dropdown .dropdown-divider {
+  border:none !important;
+  border-top:1px solid #e9ecef !important;
+  background-color:transparent !important;
+  height:0 !important;
+  margin:.25rem 0 !important;
+}
+html body .top-panel nav.navbar .dropdown-menu .nav-item::before,
+html body .top-panel nav.navbar .dropdown-menu .nav-item::after,
+html body .top-panel nav.navbar .dropdown-menu a::before,
+html body .top-panel nav.navbar .dropdown-menu a::after,
+html body .top-panel nav.navbar .dropdown-menu .sub-nav-link::before,
+html body .top-panel nav.navbar .dropdown-menu .sub-nav-link::after {
+  border-top:none !important;
+  border-bottom:none !important;
+  box-shadow:none !important;
+  background-color:transparent !important;
+}
+/* Keyboard focus: subtle blue inset ring only. */
+html body .top-panel nav.navbar .dropdown-menu.submenu .nav-item a:focus-visible {
+  box-shadow:inset 0 0 0 2px #255A90 !important;
+  background-color:#e9ecef !important;
+}
+/* Left alignment: beat stock hover rule that sets right:0.
+   Module/More menus align to left edge of their tab (stock
+   Bootstrap position). */
+html body .top-panel nav.navbar .navbar-nav .non-grouped:hover .menu-item-wrapper:hover .dropdown-menu.submenu.hover-enabled,
+html body .top-panel nav.navbar .navbar-nav .main-grouped:hover .menu-item-wrapper:hover .dropdown-menu.main.hover-enabled,
+html body .top-panel nav.navbar .navbar-list .dropdown.non-grouped:hover .dropdown-menu.hover-enabled,
+html body .top-panel nav.navbar .menu-item-wrapper .dropdown-menu.submenu,
+html body .top-panel nav.navbar .dropdown-menu.more-menu {
+  left:0 !important;
+  right:auto !important;
+  transform:none !important;
+  margin-left:0 !important;
+  margin-top:0 !important;
+}
+/* Right-side menus stay right-aligned so they do not overflow. */
+html body .top-panel nav.navbar .action-new .dropdown-menu,
+html body .top-panel nav.navbar .action-alert .dropdown-menu,
+html body .top-panel nav.navbar .action-history .dropdown-menu,
+html body .top-panel nav.navbar .global-links-dropdown {
+  left:auto !important;
+  right:0 !important;
+  transform:none !important;
+  margin-right:0 !important;
+}
+
+/* bcgov-active-tab-white-bar */
+/* Active/open top tab like prod: 4px white bar on top,
+   lighter blue background. Replaces thin gold line. */
+html body .top-panel nav.navbar .navbar-nav .nav-item.active .top-nav-link:not(.sub-nav-link),
+html body .top-panel nav.navbar .navbar-nav .nav-item.active a.top-nav-link:not(.sub-nav-link),
+html body .top-panel nav.navbar scrm-menu-item-link.nav-link-activated .top-nav-link:not(.sub-nav-link),
+html body .top-panel nav.navbar .nav-link-activated > a:not(.sub-nav-link),
+html body .top-panel nav.navbar li.top-nav.active .top-nav-link:not(.sub-nav-link),
+html body .top-panel nav.navbar .menu-item-wrapper:hover .top-nav-link:not(.sub-nav-link),
+html body .top-panel nav.navbar a.top-nav-link[aria-expanded="true"]:not(.sub-nav-link),
+html body .top-panel nav.navbar .home-nav .nav-item.active a:not(.sub-nav-link) {
+  border-top:4px solid #ffffff !important;
+  box-shadow:inset 0 4px 0 #ffffff !important;
+  background-color:#1E5189 !important;
+  background-image:none !important;
+  color:#ffffff !important;
+  box-sizing:border-box !important;
+}
+/* Dropdown rows: never inherit the white/gold top bar. */
+html body .top-panel nav.navbar .dropdown-menu.submenu .nav-item a.sub-nav-link,
+html body .top-panel nav.navbar .dropdown-menu .nav-item a {
+  border-top:none !important;
+  box-shadow:none !important;
+}
