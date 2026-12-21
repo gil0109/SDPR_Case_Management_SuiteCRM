@@ -1,5 +1,9 @@
-/* BC Gov sub-theme for SuiteCRM 8.10 classic (legacy) views.
-   Lives under public/legacy/custom/themes/ so the upgrader preserves it. */
+/* BC Gov sub-theme for SuiteCRM 8.10 classic (legacy) views — v2.
+   Lives at public/legacy/custom/themes/suite8/css/bcgov/bcgov.css and is
+   loaded by custom/themes/suite8/tpls/_head.tpl (stock header.tpl includes
+   that override if present). Without _head.tpl this file is never loaded.
+   Dashboard/home is a legacy classic view inside an Angular iframe, so
+   dashlet colours can only be fixed here, not in the extension CSS. */
 @font-face{font-family:'BC Sans';font-weight:400;src:local('BC Sans'),url('../../fonts/2023_01_01_BCSans-Regular_2f.ttf') format('truetype');}
 @font-face{font-family:'BC Sans';font-weight:700;src:local('BC Sans Bold'),url('../../fonts/2023_01_01_BCSans-Bold_2f.ttf') format('truetype');}
 :root{--bcgov-primary:#013366;--bcgov-primary-hover:#1E5189;--bcgov-surface-blue:#053662;
@@ -10,3 +14,50 @@ a{color:var(--bcgov-link);}
 .button,.btn-primary,input[type=submit]{background:var(--bcgov-primary);border-color:var(--bcgov-primary);color:#fff;}
 .button:hover,.btn-primary:hover{background:var(--bcgov-primary-hover);}
 #bootstrap-container .navbar,.navbar{background:var(--bcgov-surface-blue);}
+
+/* Dashboard dashlets: stock .dashletPanel .h3Row bg $dashboard-titlt-bg
+   = $midnight-blue #534d64 (suitep-base/dashboard.scss) */
+body #pageContainer .dashletcontainer .hd,
+body .dashletPanel .h3Row,
+body .yui-module .hd, body .yui-panel .hd {
+  background-color:var(--bcgov-surface-blue) !important;
+  background-image:none !important; color:#fff !important;
+}
+body .dashletPanel .h3Row h3, body .dashletcontainer .header-title { color:#fff !important; }
+body #pageContainer .dashletcontainer .hd .icon,
+body .dashletToolSet svg { fill:#fff !important; }
+
+/* Dashlet column-header row: stock thead $dashlet-header-bg #778591 */
+body .dashletPanel thead, body .dashletPanel .list tr th {
+  background-color:var(--bcgov-primary-hover) !important; color:#fff !important;
+}
+body .dashletPanel .list tr th a, body #dashboard .list tr th { color:#fff !important; }
+
+/* Dashboard tab (SUITECRM DASHBOARD) + ACTIONS: stock active tab
+   $dashboard-active-tab-bg #534d64, inactive/toolbar $medium-grey #76858f */
+body #dashboard ul.nav-dashboard li.active a {
+  background:var(--bcgov-surface-blue) !important; color:#fff !important;
+}
+body #dashboard ul.nav-dashboard li a,
+body #dashboard #tab-actions > a.dropdown-toggle {
+  background:var(--bcgov-primary-hover) !important; color:#fff !important;
+}
+body #dashboard ul.nav-dashboard li a:hover,
+body #dashboard #tab-actions ul.dropdown-menu,
+body #dashboard #tab-actions ul.dropdown-menu .button {
+  background:var(--bcgov-primary) !important; color:#fff !important;
+}
+
+/* Pagination bars: stock $dashboard-toolbar-bg #76858f */
+body #pageContainer .dashletcontainer .pagination td {
+  background-color:var(--bcgov-primary-hover) !important; color:#fff !important;
+}
+
+/* Activity stream (SugarFeed): stock .dashletNonTable bg #a99ac961
+   lavender, POST submit $light-purple */
+body .dashletNonTable { background:var(--bcgov-bg-light) !important; }
+body .dashletNonTable input[type=submit] {
+  background:var(--bcgov-primary) !important; color:#fff !important;
+  border-color:var(--bcgov-primary) !important;
+}
+body .dashletNonTable input[type=submit]:hover { background:var(--bcgov-primary-hover) !important; }

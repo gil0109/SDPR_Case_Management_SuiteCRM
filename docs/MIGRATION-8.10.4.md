@@ -1,8 +1,12 @@
 # Migration notes — SuiteCRM 8.6.2 → 8.10.4 (December 2026)
 
 Status: proven locally 2026-12-20 — all three layers build and run,
-SAML login and Redis sessions work, BC Gov blue header renders with zero
-core files overwritten.
+SAML login and Redis sessions work, BC Gov theme renders across dashboard,
+list and record views with zero core files overwritten. Base runs pinned
+**PHP 8.4.29** (`php:8.4.29-apache-bookworm`); PHP 8.2 security support
+ends 31 Dec 2026, SuiteCRM 8.10 supports PHP 8.2–8.4. Bump the pin on PHP
+security releases and rebuild — verify with `php -v` in the container,
+a floating tag only updates when re-pulled.
 
 ## What changed
 
@@ -45,6 +49,26 @@ as a plain asset (`assets/bcgov-theme.css`, stable name) and have the
 extension module append the `<link>` itself on load, with a `[bcgovTheme]`
 console marker. Also note 8.10's navbar is `.top-panel > nav.navbar`;
 stock theme styles `.top-panel`, so selectors must target that.
+
+Two more shell traps of the same kind, both fixed in the extension
+modules (no core edits):
+
+- **Dashboard is a legacy iframe.** Home dashlets render as a classic
+  view inside an iframe, so shell CSS cannot reach them, and the legacy
+  sub-theme CSS was loaded by nothing. Fix: legacy `bcgov.css` for
+  dashlet headers/tabs/pagination plus `tpls/_head.tpl` (stock copy +
+  1 line linking it after `{$SUGAR_CSS}`). List and record views are
+  native Angular, so shell CSS covers them (`.settings-button`,
+  `.list-view-tableactions`, table headers, record actions, active-nav
+  and link colours).
+- **Logo + favicon differ per layer.** Logged-in navbar has no logo
+  element and shell `index.html` hardcodes the stock favicon.
+  `bcgovTheme` injects the BC Gov logo and re-points the favicon;
+  `advocaseExt` JS-swaps both to the Advocase mark (config override
+  would lose: extension config imports alphabetically, `advocaseExt`
+  before `bcgovTheme`). Login logo goes through stock
+  `themes.image_paths` with our assets path appended last
+  (`image_paths.yaml` — re-diff vs stock on upgrade, like `_head.tpl`).
 
 ### SAML: native bundle, env-only
 Custom SAML code and core overwrites (`hslavich_onelogin_saml.yaml`,
@@ -91,12 +115,30 @@ Base / BC Gov / Advocase images with compose profiles
 [ARCHITECTURE.md](ARCHITECTURE.md). All three proven running locally
 2026-12-20 (stock purple / blue + stock menus / blue + Advocase config).
 
-## Known pending
+## Checking the next upgrade
 
-- Dashboard widget headers, buttons and search still stock colours —
-  extend `bcgov-theme.css` scope.
-- BC Gov logo in header — asset present in `bcgovTheme`, display pending.
-- 68-component triage and patch keep/drop decisions (above).
+Before bumping versions, clone the new stock SuiteCRM-Core and run
+`./scripts/check-upgrade.sh ~/git/suitecrm-new-src` (add `--build` to
+also build the extensions against it). It verifies our CSS selectors
+still exist upstream, `_head.tpl` / `image_paths.yaml` differ from stock
+only by our expected lines, and patch targets still exist; PASS/WARN/FAIL
+exit code. Then smoke screenshots: login, dashboard, list, record,
+favicon, in both `bcgov` and `advocase` layers. Full table of what
+survives an upgrade vs needs re-checking: see
+[ARCHITECTURE.md](ARCHITECTURE.md#will-this-survive-suitecrm-upgrades).
+
+## Known issues / pending
+
+- **Contacts list names not clickable (fixed in Advocase metadata):**
+  stock Contacts list links via composite `NAME` with `'link' => true`;
+  Advocase custom `listviewdefs.php` split FIRST_NAME/LAST_NAME with no
+  link flag (only the off-screen email column had it), so rows had no
+  record link. Fix in the Advocase layer only: `'link' => true` on
+  FIRST_NAME + LAST_NAME, removed from email. Accounts was unaffected
+  (no custom listviewdefs). If a future module list isn't clickable,
+  check its listviewdefs link flag first.
+- 68-component triage and patch keep/drop decisions (above) — until
+  triaged, those old-overlay behaviours are absent, not broken.
 - OpenShift: final MariaDB Galera 11.8 install (fresh/side-by-side, not
   in-place downgrade from 13.1.2), Redis topology decision, Helm env
   (`APP_SECRET`, `SITE_URL`, SAML renames), secrets via ArgoCD/Sealed

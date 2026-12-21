@@ -1,0 +1,24 @@
+# BC Gov theme: make company_logo resolve to this extension's asset.
+#
+# Stock mechanism (SuiteCRM 8.10.4): ThemeImageService scans
+# themes.image_paths in order, later paths override earlier ones by image
+# name; paths are relative to public/. scrm-logo-ui renders
+# <scrm-image image="company_logo"> on the logged-out/login navbar.
+# Extension config under config/services/** is imported after core
+# services/** (config/services.yaml), so this parameter replaces the stock
+# list -- therefore repeat the stock entries verbatim and append ours last.
+# On upgrade, re-check stock config/services/themes/image_paths.yaml.
+parameters:
+  themes.image_paths:
+    - 'legacy/themes/default/images'
+    - 'legacy/custom/themes/default/images'
+    - 'dist/themes/default/images'
+    - 'legacy/themes/<theme>/images'
+    - 'legacy/custom/themes/<theme>/images'
+    - 'dist/themes/<theme>/images'
+    - 'dist/themes/<theme>/images/modules'
+    # bcgovTheme built assets are copied to public/extensions/bcgovTheme/
+    # (cache:clear/warmup); company_logo.png there now wins everywhere
+    # company_logo is used. Finder only picks up image extensions, so
+    # bcgov-theme.css / fonts in the same folder are ignored.
+    - 'extensions/bcgovTheme/assets'

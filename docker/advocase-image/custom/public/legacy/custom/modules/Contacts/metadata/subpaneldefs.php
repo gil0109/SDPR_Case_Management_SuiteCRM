@@ -45,6 +45,141 @@ if (!defined('sugarEntry') || !sugarEntry) {
 $layout_defs['Contacts'] = array(
     // list of what Subpanels to show in the DetailView
     'subpanel_setup' => array(
+
+        'activities' => array(
+            'order' => 10,
+            'sort_order' => 'desc',
+            'sort_by' => 'date_end',
+            'title_key' => 'LBL_ACTIVITIES_SUBPANEL_TITLE',
+            'type' => 'collection',
+            'header_definition_from_subpanel' => 'meetings',
+            'subpanel_name' => 'activities',   //this values is not associated with a physical file.
+            'module' => 'Activities',
+
+            'top_buttons' => array(
+                array('widget_class' => 'SubPanelTopCreateTaskButton'),
+                array('widget_class' => 'SubPanelTopScheduleMeetingButton'),
+                array('widget_class' => 'SubPanelTopScheduleCallButton'),
+                array('widget_class' => 'SubPanelTopComposeEmailButton'),
+            ),
+            'collection_list' => array(
+                'meetings' => array(
+                    'module' => 'Meetings',
+                    'subpanel_name' => 'ForActivities',
+                    'get_subpanel_data' => 'meetings',
+                ),
+                'tasks' => array(
+                    'module' => 'Tasks',
+                    'subpanel_name' => 'ForActivities',
+                    'get_subpanel_data' => 'tasks',
+                ),
+                'tasks_parent' => array(
+                    'module' => 'Tasks',
+                    'subpanel_name' => 'ForActivities',
+                    'get_subpanel_data' => 'tasks_parent',
+                ),
+                'calls' => array(
+                    'module' => 'Calls',
+                    'subpanel_name' => 'ForActivities',
+                    'get_subpanel_data' => 'calls',
+                ),
+                'emailman' => [
+                    'module' => 'EmailMan',
+                    'subpanel_name' => 'ForActivities',
+                    'generate_select' => true,
+                    'get_subpanel_data' => 'function:getUpcomingEmails',
+                ]
+            )
+        ),
+
+        'history' => array(
+            'order' => 20,
+            'sort_order' => 'desc',
+            'sort_by' => 'date_entered',
+            'title_key' => 'LBL_HISTORY_SUBPANEL_TITLE',
+            'type' => 'collection',
+            'subpanel_name' => 'history',   //this values is not associated with a physical file.
+            'module' => 'History',
+
+            'top_buttons' => array(
+                array('widget_class' => 'SubPanelTopCreateNoteButton'),
+                array('widget_class' => 'SubPanelTopSummaryButton'),
+                array('widget_class' => 'SubPanelTopFilterButton'),
+            ),
+
+            'collection_list' => array(
+                'tasks' => array(
+                    'module' => 'Tasks',
+                    'subpanel_name' => 'ForHistory',
+                    'get_subpanel_data' => 'tasks',
+                ),
+                'tasks_parent' => array(
+                    'module' => 'Tasks',
+                    'subpanel_name' => 'ForHistory',
+                    'get_subpanel_data' => 'tasks_parent',
+                ),
+                'meetings' => array(
+                    'module' => 'Meetings',
+                    'subpanel_name' => 'ForHistory',
+                    'get_subpanel_data' => 'meetings',
+                ),
+                'calls' => array(
+                    'module' => 'Calls',
+                    'subpanel_name' => 'ForHistory',
+                    'get_subpanel_data' => 'calls',
+                ),
+                'notes' => array(
+                    'module' => 'Notes',
+                    'subpanel_name' => 'ForHistory',
+                    'get_subpanel_data' => 'notes',
+                ),
+                'emails' => array(
+                    'module' => 'Emails',
+                    'subpanel_name' => 'ForHistory',
+                    'get_subpanel_data' => 'emails',
+                ),
+                'linkedemails' => array(
+                    'module' => 'Emails',
+                    'subpanel_name' => 'ForUnlinkedEmailHistory',
+                    'get_subpanel_data' => 'function:get_unlinked_email_query',
+                    'generate_select' => true,
+                    'function_parameters' => array('return_as_array' => 'true'),
+                ),
+            ),
+            'searchdefs' => array(
+                'collection' =>
+                    array(
+                        'name' => 'collection',
+                        'label' => 'LBL_COLLECTION_TYPE',
+                        'type' => 'enum',
+                        'options' => 'collection_temp_list',
+                        'default' => true,
+                        'width' => '10%',
+                    ),
+                'name' =>
+                    array(
+                        'name' => 'name',
+                        'label' => 'LBL_SUBJECT',
+                        'default' => true,
+                        'width' => '10%',
+                    ),
+                'current_user_only' =>
+                    array(
+                        'name' => 'current_user_only',
+                        'label' => 'LBL_CURRENT_USER_FILTER',
+                        'type' => 'bool',
+                        'default' => true,
+                        'width' => '10%',
+                    ),
+                'date_modified' =>
+                    array(
+                        'name' => 'date_modified',
+                        'label' => 'LBL_DATE_MODIFIED',
+                        'type' => 'date',
+                        'width' => '10%',
+                    ),
+            ),
+        ),
         'documents' => array(
             'order' => 25,
             'module' => 'Documents',
