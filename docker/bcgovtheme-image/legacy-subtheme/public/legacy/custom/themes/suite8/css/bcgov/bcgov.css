@@ -188,3 +188,129 @@ body .edit-view-pagination .btn-pagination[disabled] {
 }
 body .btn-pagination[disabled] .suitepicon,
 body .btn-pagination[disabled] .glyphicon { color:#474543 !important; }
+/* bcgov-runtime-gaps-v1 */
+.text-main{color:#013366!important}
+.fill-main{fill:#013366!important}
+.stroke-main{stroke:#013366!important}
+.fill-hover-main:hover{fill:#255A90!important}
+.stroke-hover-main:hover{stroke:#255A90!important}
+.btn-outline-main,.settings-button.btn-outline-main{color:#013366!important;border-color:#013366!important;background:#fff!important}
+.btn-outline-main:hover,.btn-outline-main:focus,.btn-outline-main.active,.settings-button.active,.settings-button.btn.active{background:#013366!important;color:#fff!important;border-color:#013366!important}
+.modal-button-save{background:#013366!important;border-color:#013366!important;color:#fff!important}
+.navbar-toggler{color:#fff!important;border-color:rgba(255,255,255,.5)!important}
+::selection{background:#cfe0f1!important;color:#013366!important}
+ul li::marker{color:#013366}
+/* bcgov-screenshot-tour-gaps-v1 */
+/* Screenshot tour 21 Dec 2026: salmon/purple leftovers seen on login, dashboard,
+   list, filter, create, reports. BC Gov blue/white/grey only. */
+body a,body a:visited{color:#255A90!important}
+body a:hover,body a:focus{color:#013366!important}
+body .navbar a,body scrm-navbar a,body .main-nav a{color:#fff!important}
+body .navbar .active>a,body .nav-item.active .nav-link{color:#fff!important;box-shadow:inset 0 3px 0 #fff!important}
+body input[name="search-bar-term"],body .search-bar input,body scrm-search-bar input{background:#fff!important;color:#313132!important;border:1px solid #d9d9d9!important}
+body .login-form input,body scrm-login input{background:#fff!important;color:#313132!important;border:1px solid #606060!important}
+body .login-form input::placeholder,body scrm-login input::placeholder{color:#606060!important;opacity:1!important}
+body .login-form .btn,body scrm-login .btn,body .login .btn{background:#013366!important;border-color:#013366!important;color:#fff!important;opacity:1!important}
+body .dashlet-header,body .dashlet .card-header,body scrm-dashlet .card-header,body .home-dashlet .card-header{background:#013366!important;color:#fff!important}
+body .dashlet-header a,body .dashlet .card-header a{color:#fff!important}
+body .activity-stream .btn,body .post-btn,body button.post{background:#013366!important;border-color:#013366!important;color:#fff!important}
+body .list-view-actions,body .bulk-action-bar,body scrm-list-view .table-actions,body .list-view .pagination-bar{background:#f2f2f2!important;color:#313132!important}
+body .bulk-action-bar a,body .list-view-actions a{color:#013366!important}
+body .filter-panel .btn-primary,body scrm-filter .btn-primary,body .filter .btn-primary{background:#013366!important;border-color:#013366!important;color:#fff!important}
+body .filter-panel .btn-outline-primary,body scrm-filter .btn-outline-primary{background:#fff!important;border-color:#013366!important;color:#013366!important}
+body .saved-filter,body .filter-save,body scrm-filter .save-filter{background:#f2f2f2!important;color:#313132!important}
+body .btn-save,body .record-actions .btn-primary,body scrm-record .btn-primary{background:#013366!important;border-color:#013366!important;color:#fff!important}
+body .btn-cancel,body .record-actions .btn-secondary{background:#fff!important;border:1px solid #013366!important;color:#013366!important}
+body .panel-header,body .edit-view .panel-heading,body .record-panel-header{background:#f2f2f2!important;color:#313132!important}
+body .nav-tabs .nav-link.active,body .tab.active,body ul.tabs li.active{background:#013366!important;color:#fff!important}
+body .text-main{color:#013366!important}.fill-main{fill:#013366!important}.stroke-main{stroke:#013366!important}
+body .btn-outline-main{color:#013366!important;border-color:#013366!important;background:#fff!important}
+body .btn-outline-main:hover,body .settings-button.active{background:#013366!important;color:#fff!important;border-color:#013366!important}
+body .modal-button-save{background:#013366!important;border-color:#013366!important;color:#fff!important}
+::selection{background:#cfe0f1!important;color:#013366!important}
+body .login-button{background:#013366!important;border-color:#013366!important;color:#fff!important}
+body .top-nav-link{color:#fff!important}
+body .filter-button.btn-danger{background:#013366!important;border-color:#013366!important;color:#fff!important}
+body .clear-filters-button,body .button-group-button.btn-outline-danger{background:#fff!important;border-color:#013366!important;color:#013366!important}
+body scrm-table-header,body scrm-table-footer{background:#f2f2f2!important;color:#313132!important}
+body scrm-table-header a,body scrm-table-footer a{color:#013366!important}
+body a.top-nav-link.nav-link-nongrouped,body .navbar-nav .top-nav-link{color:#fff!important}
+body scrm-table-header>*,body scrm-table-footer>*{background:#f2f2f2!important;color:#313132!important}
+body .filter-panel .card-body,body .filter-body{background:#fff!important}
+
+/* bcgov-all-screens-audit-v1 */
+/* Login */
+body .login-form .btn,body scrm-login .btn-primary,body .login .btn-primary{background:#013366!important;border-color:#013366!important;color:#fff!important}
+body .login-form a,body scrm-login a{color:#255A90!important}
+/* Buttons everywhere */
+body .btn-primary,body button.btn-primary,body .button-primary{background:#013366!important;border-color:#013366!important;color:#fff!important}
+body .btn-primary:hover,body .btn-primary:focus,body .btn-primary:active{background:#1E5189!important;border-color:#1E5189!important;color:#fff!important;box-shadow:none!important}
+body .btn-outline-primary,body .btn-secondary{background:#fff!important;border:1px solid #013366!important;color:#013366!important}
+body .btn-outline-primary:hover,body .btn-secondary:hover{background:#e9ecef!important;color:#013366!important}
+body .btn-danger{background:#ce3e39!important;border-color:#ce3e39!important;color:#fff!important}
+body .btn-success{background:#2e8540!important;border-color:#2e8540!important;color:#fff!important}
+body .btn-warning{background:#fff!important;border:1px solid #fcba19!important;color:#313132!important}
+body button:focus,body a:focus,body .btn:focus{outline:none!important;box-shadow:inset 0 0 0 2px #255A90!important}
+/* Links, tabs */
+body a{color:#255A90}
+body .nav-tabs .nav-link{color:#013366!important;background:#fff!important;border-color:#d9d9d9!important}
+body .nav-tabs .nav-link.active{background:#013366!important;color:#fff!important;border-color:#013366!important}
+body .nav-pills .nav-link.active{background:#013366!important;color:#fff!important}
+/* Cards, panels, subpanels, record/edit */
+body .card-header,body .panel-heading,body .subpanel .card-header,body scrm-subpanel .card-header,body .record-view .card-header,body .edit-view .card-header{background:#f2f2f2!important;color:#313132!important;border-bottom:1px solid #d9d9d9!important}
+body .card-header a,body .panel-heading a{color:#013366!important}
+body .card,body .panel{background:#fff!important}
+body .field-label,body label{color:#313132!important}
+body .form-control:focus,body input:focus,body select:focus,body textarea:focus{border-color:#255A90!important;box-shadow:0 0 0 2px rgba(37,90,144,.25)!important;outline:none!important}
+body .form-control,body input,body select,body textarea{color:#313132!important}
+/* Tables list/record/subpanel/reports/KB/admin legacy */
+body table thead th,body .table thead th,body .list-view-table thead th{background:#f2f2f2!important;color:#313132!important}
+body table thead th a,body .table thead th a{color:#313132!important}
+body .table-striped tbody tr:nth-of-type(odd){background:#f8f9fa!important}
+body .table tbody tr:hover{background:#e9ecef!important}
+/* Pagination */
+body .pagination .page-link{background:#fff!important;color:#013366!important;border-color:#d9d9d9!important}
+body .pagination .page-item.active .page-link{background:#013366!important;color:#fff!important;border-color:#013366!important}
+/* Modals, dropdowns, datepicker, select */
+body .modal-header{background:#f2f2f2!important;color:#313132!important}
+body .modal-footer{background:#fff!important}
+body .dropdown-menu{background:#fff!important;color:#313132!important}
+body .dropdown-item{color:#313132!important;background:#fff!important}
+body .dropdown-item:hover,body .dropdown-item:focus,body .dropdown-item.active{background:#e9ecef!important;color:#013366!important}
+body .ui-datepicker,body .datepicker,body ngb-datepicker{background:#fff!important;color:#313132!important}
+body .ui-datepicker-header,body ngb-datepicker .ngb-dp-header{background:#013366!important;color:#fff!important}
+body .ui-datepicker td a.ui-state-active,body ngb-datepicker .bg-primary{background:#013366!important;color:#fff!important}
+body .ng-select .ng-select-container,body .p-dropdown{background:#fff!important;color:#313132!important;border-color:#d9d9d9!important}
+body .ng-dropdown-panel .ng-option-marked,body .p-dropdown-item.p-highlight{background:#e9ecef!important;color:#013366!important}
+/* Badges, alerts, chips, progress */
+body .badge-primary,body .badge-info{background:#1E5189!important;color:#fff!important}
+body .badge-success{background:#dff0d8!important;color:#2e8540!important}
+body .badge-warning{background:#fff3cd!important;color:#313132!important}
+body .badge-danger{background:#f8d7da!important;color:#ce3e39!important}
+body .alert-info{background:#eaf2f8!important;color:#013366!important;border-color:#bcd6ea!important}
+body .alert-success{background:#dff0d8!important;color:#2e8540!important}
+body .alert-danger{background:#f8d7da!important;color:#ce3e39!important}
+body .progress-bar{background:#1E5189!important}
+/* Checkbox/radio/toggle */
+body input[type=checkbox],body input[type=radio]{accent-color:#013366!important}
+body .custom-control-input:checked~.custom-control-label::before{background:#013366!important;border-color:#013366!important}
+body .checkmark{background:#fff!important;border:1px solid #606060!important}
+body input:checked~.checkmark,body .checkbox-container input:checked~.checkmark{background:#013366!important;border-color:#013366!important}
+body .checkmark:after{content:""!important;border:solid #fff!important;border-width:0 2px 2px 0!important;transform:rotate(45deg)!important;background:none!important}
+/* Legacy admin/import/scheduler/massupdate */
+body .moduleTitle,body .module-title{color:#313132!important}
+body .button,body input[type=submit],body input[type=button]{background:#013366!important;color:#fff!important;border:1px solid #013366!important}
+body .button:hover,body input[type=submit]:hover{background:#1E5189!important}
+body .yui-panel .hd,body .ui-dialog-titlebar{background:#013366!important;color:#fff!important}
+body .detail-view .label,body .edit-view .label{background:#f2f2f2!important;color:#313132!important}
+/* Kill salmon/purple accents */
+body .text-primary{color:#013366!important}
+body .bg-primary{background:#013366!important}
+body .border-primary{border-color:#013366!important}
+body hr{border-color:#d9d9d9!important}
+
+/* Create flows Case Communication Contact Report KB Meeting Call */
+body scrm-record .btn-primary,body scrm-edit-view .btn-primary,body .create-view .btn-primary{background:#013366!important;border-color:#013366!important;color:#fff!important}
+body .relate-field .btn,body scrm-relate .btn,body scrm-attachment .btn{background:#fff!important;border:1px solid #013366!important;color:#013366!important}
+body .field-error,body .invalid-feedback,body .required{color:#ce3e39!important}
+body .is-invalid{border-color:#ce3e39!important}

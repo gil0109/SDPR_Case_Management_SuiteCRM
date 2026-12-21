@@ -773,3 +773,72 @@ What staff see: nothing new -- this repairs the build so the v3 white dropdowns 
   BC Gov/base unchanged. The v4 in-app address fix stays.
 - Upgrade risk: low; removing a stale template reference. On future
   upgrades, check custom layout files for templates stock removed.
+
+## BC Gov runtime-audit gaps (21 Dec 2026)
+- What staff see: leftover stock purple text, icons, outline buttons, modal Save
+  button and salmon text-selection are now BC Gov blue.
+- Why: local runtime audit (SuiteCRM 8.10.4 + bcgovTheme/advocaseExt built and
+  enabled) found stock purple utility classes with no BC Gov override.
+- Layer: bcgovTheme CSS (+ legacy bcgov.css if present). Upgrade risk: low,
+  visual only; re-check stock utility class names on upgrade.
+
+## Old Advocase screen behaviour restored (21 Dec 2026)
+
+- What staff see: no Insights button on records/lists (old Advocase
+  never had it); the filter panel has no saved-filter name/save
+  section, like prod; classic screens keep inline editing and the
+  action menu, like prod.
+- Why: comparing the old bcgov Advocase (8.6.2) with the new build
+  found these three behaviours had not been carried over.
+- Where: Advocase layer only. BC Gov/base keep stock behaviour.
+- Upgrade risk: low; text-matched hiding in the extension plus
+  standard legacy config flags. If stock renames Insights, the
+  button simply reappears.
+
+## Record breadcrumb and list pagination like old Advocase (21 Dec 2026)
+
+- What staff see: opening a record shows "Cases / <record name>"
+  (module / name) in small grey text above the big record name,
+  instead of the stock back-arrow button, like old Advocase/prod.
+  List pagination always shows first/previous/next/last; arrows
+  that cannot be used (already on first/last page, or no records)
+  are greyed out, and the count reads "1 - 20 of 50" without
+  parentheses, like old Advocase.
+- Why: comparing old bcgov Advocase (8.6.2) with the new build
+  found these two behaviours had not been carried over.
+- Where: Advocase layer only. BC Gov/base keep stock back button
+  and stock pagination. No stock/core files changed.
+- Upgrade risk: low. The breadcrumb/pagination styling matches
+  stock screen class names; if a future SuiteCRM renames them,
+  the stock back button and pagination simply reappear unchanged
+  (nothing breaks, staff just see stock look until re-checked).
+
+## Cases filter matches production (21 Dec 2026)
+
+- What staff see: Cases > Filter shows five fields only, in
+  production order: Subject, City for Case, Region for Case,
+  Assigned to, Status. City/Region/Assigned to/Status are
+  dropdowns where staff can tick several values, with a search
+  box at the top of the dropdown and an Empty choice, like
+  production. Subject is a text search box. Clear (white) and
+  Search (dark blue) sit at the bottom. There is no saved-filter
+  name/save section, no My Filters menu, and no My Items /
+  Open Items / My Favorites switches. The panel is compact, so
+  it needs little or no scrolling.
+- Why: the new filter was taller than production and carried
+  sections production staff never had.
+- Where: Advocase layer only (Cases search definitions plus
+  Advocase extension styling). BC Gov/base and other modules
+  keep the stock filter. No stock/core files changed.
+- Upgrade risk: low. The five fields are standard SuiteCRM
+  search definitions; the compact styling matches stock screen
+  class names and simply stops applying if a future SuiteCRM
+  renames them (stock panel returns, filtering still works).
+
+## Screenshot-tour BC Gov gaps (21 Dec 2026)
+
+Staff see BC Gov blue instead of salmon/purple on login button, top nav, search box, record links, list bulk bar, filter Clear/Search/Save, dashboard and create/report buttons. Why: Playwright screenshot tour of local SuiteCRM 8.10.4 found these leftovers. Layer: BC Gov theme + legacy theme CSS. Upgrade risk: cosmetic only; renamed styles may revert to stock colours, nothing breaks.
+
+## All-screens BC Gov audit (2026-12-20)
+
+Staff see BC Gov blue/white/grey on login, dashboard, lists, filters, record and edit/create screens, subpanels, reports, knowledge base, admin, popups, dropdowns, date pickers and buttons. No purple, salmon or yellow leftovers. Layer: BC Gov theme (both BC Gov and Advocase). Upgrade risk: cosmetic only; if SuiteCRM renames a screen style, that screen may show stock colours until the selector is updated, nothing breaks.

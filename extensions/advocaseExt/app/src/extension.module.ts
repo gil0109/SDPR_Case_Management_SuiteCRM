@@ -28,6 +28,9 @@ export class ExtensionModule {
         this.installAdvocaseNavbarParity();
         this.installNotificationsParity();
         this.installAdvocaseListProdLook();
+    this.installAdvocaseOldUxParity();
+    this.installAdvocaseBreadcrumbPagination();
+    this.installAdvocaseCasesFilterCompact();
     }
 
     // Advocase layer sits on top of bcgovTheme: same BC Gov theme, but the
@@ -1319,4 +1322,182 @@ export class ExtensionModule {
         window.addEventListener('resize', placeBar);
         setInterval(scan, 600);
     }
+
+  private installAdvocaseOldUxParity(): void {
+    const hide = (): void => {
+      document.querySelectorAll('button, a').forEach((el) => {
+        const text = (el.textContent || '').trim();
+        if (text === 'Insights') {
+          (el as HTMLElement).style.setProperty('display', 'none', 'important');
+        }
+      });
+      document.querySelectorAll('input').forEach((el) => {
+        const ph = (el.getAttribute('placeholder') || '').toLowerCase();
+        if (ph.includes('filter') && ph.includes('name')) {
+          let node: HTMLElement | null = el as HTMLElement;
+          for (let i = 0; i < 5 && node; i++) {
+            if (node.querySelector('button') &&
+                (node.textContent || '').toLowerCase().includes('save')) {
+              node.style.setProperty('display', 'none', 'important');
+              break;
+            }
+            node = node.parentElement;
+          }
+        }
+      });
+    };
+    hide();
+    new MutationObserver(hide).observe(document.body, { childList: true, subtree: true });
+  }
+
+  private installAdvocaseBreadcrumbPagination(): void {
+    const labels: Record<string, string> = {
+      cases: 'Cases', contacts: 'Contacts', meetings: 'Communications',
+      calls: 'Communications', reports: 'Reports',
+      'knowledge-base': 'Knowledge Base', home: 'Home'
+    };
+    const moduleLabel = (): string => {
+      const seg = (window.location.hash.replace(/^#\//, '').split('/')[0] || '')
+        .split('?')[0].toLowerCase();
+      if (labels[seg]) { return labels[seg]; }
+      return seg.split('-').map((w) =>
+        w ? w.charAt(0).toUpperCase() + w.slice(1) : w).join(' ');
+    };
+    const grey = (el: HTMLElement, invalid: boolean): void => {
+      const want = invalid ? '0.35' : '';
+      if (el.style.opacity !== want) { el.style.opacity = want; }
+      const aria = invalid ? 'true' : 'false';
+      if (el.getAttribute('aria-disabled') !== aria) {
+        el.setAttribute('aria-disabled', aria);
+      }
+    };
+    const apply = (): void => {
+      // Breadcrumb: only when stock record header + back button +
+      // record name are all present (detail/edit). Otherwise leave
+      // stock UI untouched.
+      document.querySelectorAll('.record-view-header').forEach((header) => {
+        const nameEl = header.querySelector('.record-view-name-label');
+        const back = header.querySelector('.record-view-back-button') as HTMLElement | null;
+        const container = header.querySelector('.record-name-container');
+        const name = (nameEl?.textContent || '').trim();
+        if (!nameEl || !back || !container || !name) { return; }
+        const text = moduleLabel() + ' / ' + name;
+        let crumb = container.querySelector('.advocase-breadcrumb') as HTMLElement | null;
+        if (!crumb) {
+          crumb = document.createElement('div');
+          crumb.className = 'advocase-breadcrumb';
+          crumb.style.cssText = 'font-size:14px;line-height:21px;color:#606060;' +
+            'margin-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+          const wrapper = container.querySelector('.record-view-name-wrapper');
+          if (wrapper && wrapper.parentElement) {
+            wrapper.parentElement.insertBefore(crumb, wrapper);
+          } else {
+            container.insertBefore(crumb, container.firstChild);
+          }
+        }
+        if (crumb.textContent !== text) { crumb.textContent = text; }
+        if (back.style.display !== 'none') {
+          back.style.setProperty('display', 'none', 'important');
+        }
+        const wrapper = container.querySelector('.record-view-name-wrapper') as HTMLElement | null;
+        if (wrapper && wrapper.style.marginLeft !== '0px') {
+          wrapper.style.marginLeft = '0px';
+        }
+      });
+      // Pagination: grey invalid arrows, count without parentheses,
+      // arrows always visible.
+      document.querySelectorAll('scrm-pagination').forEach((pager) => {
+        const count = pager.querySelector('.pagination-count');
+        if (!count) { return; }
+        const raw = (count.textContent || '').trim();
+        const m = raw.match(/(\d+)\s*-\s*(\d+)\D+(\d+)/);
+        if (!m) { return; }
+        const first = parseInt(m[1], 10);
+        const last = parseInt(m[2], 10);
+        const total = parseInt(m[3], 10);
+        const noParens = raw.replace(/^\(\s*/, '').replace(/\s*\)$/, '');
+        if (count.textContent !== noParens) { count.textContent = noParens; }
+        const invalid: Record<string, boolean> = {
+          'pagination-first': first <= 1 || total === 0,
+          'pagination-previous': first <= 1 || total === 0,
+          'pagination-next': last >= total,
+          'pagination-last': last >= total
+        };
+        const glyphs: Record<string, string> = {
+          'pagination-first': '\u00AB', 'pagination-previous': '\u2039',
+          'pagination-next': '\u203A', 'pagination-last': '\u00BB'
+        };
+        Object.keys(invalid).forEach((cls) => {
+          let btn = pager.querySelector('.' + cls) as HTMLElement | null;
+          if (!btn) {
+            // Stock hides arrows in load-more mode; old Advocase
+            // always showed them. Inject a greyed, disabled copy.
+            btn = document.createElement('button');
+            btn.className = 'pagination-button ' + cls + ' advocase-pagination-injected';
+            btn.textContent = glyphs[cls];
+            btn.setAttribute('disabled', 'true');
+            btn.style.cssText = 'background:transparent;border:1px solid;' +
+              'padding:0 0.3em;margin:0.3em;';
+            if (cls === 'pagination-first' || cls === 'pagination-previous') {
+              count.parentElement?.insertBefore(btn, count);
+            } else {
+              count.parentElement?.appendChild(btn);
+            }
+          }
+          grey(btn, invalid[cls]);
+        });
+      });
+    };
+    apply();
+    new MutationObserver(apply).observe(document.body,
+      { childList: true, subtree: true, characterData: true });
+  }
+
+  private installAdvocaseCasesFilterCompact(): void {
+    if (typeof document === 'undefined') { return; }
+    const syncRoute = (): void => {
+      const onCases = /^#\/cases(\/|\?|$)/.test(window.location.hash);
+      document.body.classList.toggle('advocase-cases-route', onCases);
+    };
+    syncRoute();
+    window.addEventListener('hashchange', syncRoute);
+    if (document.getElementById('advocase-cases-filter-compact')) { return; }
+    const style = document.createElement('style');
+    style.id = 'advocase-cases-filter-compact';
+    const s = 'body.advocase-cases-route .filter-panel';
+    style.textContent = [
+      // No saved-filter name/save grid, no My Filters, no
+      // My/Open/Favorites special grid (Cases only, like prod)
+      s + ' scrm-record-grid,' + s + ' .filter-select,' +
+        s + ' .special-field-grid{display:none!important;}',
+      // Compact panel: narrower, tight padding, little scrolling
+      '@media (min-width:992px){body.advocase-cases-route ' +
+        'scrm-panel.filter-panel{width:min(360px,92vw)!important;' +
+        'max-height:calc(100vh - 96px)!important;}}',
+      s + ' .card-header{padding:.6rem 1rem!important;}',
+      s + ' .card-body,' + s + ' .filter-body{padding:.6rem 1rem!important;}',
+      // Fields stacked one per row, small gaps
+      s + ' scrm-field-grid .row{flex-direction:column!important;' +
+        'margin:0 0 .55rem 0!important;}',
+      s + ' scrm-field-grid [class*="col-"]{max-width:100%!important;' +
+        'flex:0 0 100%!important;width:100%!important;padding:0!important;}',
+      s + ' label{font-size:.85rem!important;margin-bottom:.2rem!important;}',
+      s + ' input,' + s + ' .p-multiselect,' + s + ' .form-control{' +
+        'min-height:38px!important;font-size:.9rem!important;}',
+      // Clear/Search pinned at bottom of panel, prod colours
+      s + ' [field-grid-actions]{display:flex!important;gap:.5rem;' +
+        'margin-top:.4rem!important;padding-top:.6rem;' +
+        'border-top:1px solid #e5e5e5;}',
+      s + ' [field-grid-actions] scrm-button{flex:1;}',
+      s + ' [field-grid-actions] scrm-button button{width:100%;' +
+        'min-height:40px;font-weight:600;}',
+      s + ' [field-grid-actions] scrm-button:first-child button{' +
+        'background:#fff!important;color:#1a1a1a!important;' +
+        'border:1px solid #8a8a8a!important;}',
+      s + ' [field-grid-actions] scrm-button:last-child button{' +
+        'background:#013366!important;color:#fff!important;' +
+        'border:1px solid #013366!important;}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
 }
