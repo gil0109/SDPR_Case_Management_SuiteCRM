@@ -317,3 +317,8 @@ body .is-invalid{border-color:#ce3e39!important}
 
 /* Advocase dashboard parity: OLD hides Activity POST + Reply/Delete (stock 8.10 shows them, OLD does not). Upgrade-safe CSS only; if selectors change, stock returns. */
 body .dashletNonTable, body .byLineRight { display:none !important; }
+
+/* parity2-legacy-subpanel-headings: OLD dark subpanel/report bars
+   from first paint (no JS flash to grey). */
+body .panel-heading-collapse,body #whole_subpanel_aor_scheduled_reports_aor_reports .panel-heading{background:#013366!important;background-color:#013366!important;background-image:none!important;color:#fff!important}
+body .panel-heading-collapse a,body .panel-heading-collapse *{color:#fff!important;background:transparent!important;background-color:transparent!important}

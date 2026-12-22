@@ -1043,3 +1043,31 @@ My Open Cases status values.
 **Upgrade risk:** low — CSS/JS stops matching harmlessly if stock
 markup changes and stock look returns; the two config/metadata
 overrides are re-diffed by `scripts/check-upgrade.sh`.
+
+## Record buttons, dropdowns, subpanel cards, row click, filter flash (2026-12-21 parity2)
+
+**What staff see:** on every record **More Actions sits left of
+Edit** like old Advocase (stock 8.10 reverses them), and the More
+Actions menu is **white with dark text and a grey hover** like old
+(stock is dark blue). Cases/Contacts/Knowledge Base subpanels are
+the old **big white cards under the dark Subpanels bar** (icon,
+name, Total, count), not small chips inside the bar; Knowledge
+Base Categories starts closed like old. Communications/Calls show
+**no Subpanels bar or cards at all** — just the open tables with
+dark headers, like old. **Clicking anywhere on a list row opens
+the record** in every module, like old (stock only the name link
+works; checkbox/links/buttons still do their own job). The filter
+panel no longer flashes the stock saved-filter/My/Open/Favorites
+section on first open.
+
+**Why:** stock 8.10 front-end look/behaviour vs the old Advocase
+overlay; the filter flash was a route-class race (Angular
+navigation does not always fire `hashchange`).
+
+**Where:** advocaseExt CSS/JS only (`installAdvocaseFinalParity`,
+compact-filter style). No core overwrite, no config/metadata
+change.
+
+**Upgrade risk:** low — CSS/JS stops matching harmlessly if stock
+markup changes and stock look returns; row-click simply stops
+working if list markup changes.

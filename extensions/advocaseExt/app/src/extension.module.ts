@@ -1489,6 +1489,11 @@ export class ExtensionModule {
     };
     syncRoute();
     window.addEventListener('hashchange', syncRoute);
+    // Angular router navigation does not always fire hashchange,
+    // and the extension can load before the route settles: poll
+    // so the compact-filter body class is never late (first-open
+    // flash of saved-filter/My/Open/Favorites, 2026-12-21).
+    setInterval(syncRoute, 250);
     if (document.getElementById('advocase-cases-filter-compact')) { return; }
     const style = document.createElement('style');
     style.id = 'advocase-cases-filter-compact';
@@ -1496,9 +1501,13 @@ export class ExtensionModule {
     style.textContent = [
       // No saved-filter name/save grid, no My Filters, no
       // My/Open/Favorites special grid (all modules, like prod/OLD)
-      s + ' scrm-record-grid,' + s + ' .filter-select,' +
-        s + ' .special-field-grid,' + s + ' .quick-filter-options,' +
-        s + ' .saved-filters{display:none!important;}',
+      // Unscoped on purpose: hiding must apply on first paint,
+      // before any route class lands.
+      'html body .filter-panel scrm-record-grid,' +
+        'html body .filter-panel .filter-select,' +
+        'html body .filter-panel .special-field-grid,' +
+        'html body .filter-panel .quick-filter-options,' +
+        'html body .filter-panel .saved-filters{display:none!important;}',
       // Compact panel: narrower, tight padding, little scrolling
       '@media (min-width:992px){body.advocase-cases-route ' +
         'scrm-panel:has(> .filter-panel){width:min(360px,92vw)!important;' +
@@ -1798,6 +1807,74 @@ export class ExtensionModule {
           'background:#fff!important;background-color:#fff!important;' +
           'color:#1a1a1a!important;border:1px solid #8a8a8a!important;' +
           'border-radius:6px;box-shadow:none!important;}',
+        // Parity2 (2026-12-21, Karim side-by-side): OLD button
+        // order is More Actions LEFT, Edit RIGHT on every record.
+        'html body .record-view-actions scrm-button-group>div{' +
+          'display:flex!important;gap:.5rem;align-items:center;}',
+        'html body .record-view-actions scrm-dropdown-button{' +
+          'order:-1!important;}',
+        // OLD dropdown: white menu, dark text, grey hover
+        // (stock 8.10 is dark blue with white text).
+        'html body .dropdown-menu.show{background:#fff!important;' +
+          'background-color:#fff!important;color:#1a1a1a!important;' +
+          'border:1px solid #c9ced6!important;border-radius:6px;' +
+          'box-shadow:0 6px 18px rgba(0,0,0,.18)!important;' +
+          'padding:.35rem 0!important;min-width:190px;}',
+        'html body .dropdown-menu.show .dropdown-item{' +
+          'background:#fff!important;color:#1a1a1a!important;' +
+          'padding:.55rem 1.1rem!important;font-size:.95rem;}',
+        'html body .dropdown-menu.show .dropdown-item:hover,' +
+          'html body .dropdown-menu.show .dropdown-item:focus{' +
+          'background:#e9ecef!important;color:#1a1a1a!important;}',
+        // OLD subpanels (Cases/Contacts/KB): dark Subpanels bar,
+        // then BIG white cards below it (icon, name, Total, count),
+        // not small chips inside the bar. Cards live inside the
+        // accordion header in stock markup, so wrap them onto
+        // their own white row under the dark bar.
+        'html body .sub-panel-banner .accordion-header.card-header{' +
+          'padding:0!important;background:linear-gradient(to bottom,' +
+          '#013366 0,#013366 54px,#fff 54px,#fff 100%)!important;}',
+        'html body .sub-panel-banner .accordion-header>.d-flex{' +
+          'flex-wrap:wrap!important;}',
+        'html body .sub-panel-banner .sub-panel-banner-header{' +
+          'height:54px;align-items:center!important;' +
+          'padding:0 1.1rem!important;font-size:1.05rem;' +
+          'font-weight:700;}',
+        'html body .sub-panel-banner .accordion-header' +
+          ' .justify-content-end{flex:1 1 100%!important;}',
+        'html body .sub-panel-banner .row.insight-panel{' +
+          'display:flex!important;flex-wrap:nowrap;gap:1rem;' +
+          'padding:1.1rem;margin:0!important;width:100%;}',
+        'html body .sub-panel-banner .insight-panel-card{' +
+          'flex:1 1 0!important;max-width:500px;min-height:108px;' +
+          'position:relative;' +
+          'margin:0!important;text-align:left!important;}',
+        'html body .sub-panel-banner .insight-panel-card::after{' +
+          'content:"Total";position:absolute;left:1rem;bottom:.8rem;' +
+          'color:#606060;font-size:.85rem;}',
+        'html body .sub-panel-banner .insight-panel-card' +
+          ' .statistics-sidebar-widget-row{justify-content:flex-start!important;' +
+          'align-items:flex-start!important;}',
+        'html body .sub-panel-banner .insight-panel-card' +
+          ' .widget-entry-icon{background:#255A90;border-radius:8px;' +
+          'padding:.55rem;display:inline-flex;margin-bottom:.4rem;}',
+        'html body .sub-panel-banner .insight-panel-card' +
+          ' .widget-entry-icon svg{filter:brightness(0) invert(1);}',
+        'html body .sub-panel-banner .insight-panel-card' +
+          ' .sub-panel-banner-button-title{font-size:1.05rem!important;' +
+          'font-weight:700!important;color:#1a1a1a!important;}',
+        'html body .sub-panel-banner .insight-panel-card' +
+          ' .sub-panel-banner-value,html body .sub-panel-banner' +
+          ' .insight-panel-card .widget-entry-value{position:absolute;' +
+          'right:1rem;bottom:.55rem;font-size:1.25rem!important;' +
+          'font-weight:700!important;color:#1a1a1a!important;}',
+        // OLD Communications/Calls: NO Subpanels bar or cards at
+        // all, just the open tables with dark headers. Hide the
+        // banner header (cards inside it); tables stay.
+        'body.advocase-open-subpanels .sub-panel-banner{' +
+          'display:none!important;}',
+        // OLD list rows: whole row clickable, pointer cursor.
+        'html body table tbody tr.cdk-row{cursor:pointer;}',
         // Knowledge Base Categories Create/Link: white buttons
         'html body .subpanel-aok_knowledgebase_categories' +
           ' .btn-outline-light{background:#fff!important;' +
@@ -1848,12 +1925,14 @@ export class ExtensionModule {
           st.id = 'advocase-reports-parity';
           st.textContent = [
             'body .panel-heading,body .panel-heading-collapse,' +
+              'body div.panel-heading.panel-heading-collapse,' +
               '#whole_subpanel_aor_scheduled_reports_aor_reports' +
               ' .panel-heading{background:#013366!important;' +
               'background-color:#013366!important;' +
               'background-image:none!important;color:#fff!important;}',
             'body .panel-heading a,body .panel-heading *{' +
-              'color:#fff!important;}',
+              'color:#fff!important;background:transparent!important;' +
+              'background-color:transparent!important;}',
             'body .label{text-transform:none!important;' +
               'background:transparent!important;' +
               'background-color:transparent!important;' +
@@ -1909,7 +1988,7 @@ export class ExtensionModule {
             'text-transform:none!important;';
           (tabActions as HTMLElement).style.cssText =
             'display:flex;gap:.5rem;align-items:center;';
-          tabActions.insertBefore(editBtn, toggle);
+          tabActions.appendChild(editBtn);
         }
         // Scheduled Reports open like OLD, once per page load;
         // closing it afterwards is respected.
@@ -1945,6 +2024,8 @@ export class ExtensionModule {
 
     const apply = (): void => {
       const hash = window.location.hash || '';
+      document.body.classList.toggle('advocase-open-subpanels',
+        /^#\/(meetings|calls)\/record\//.test(hash));
       // Relationships -> Subpanels; hide Activities/History cards
       // (OLD does not show them; definitions stay, only the chips
       // are hidden -- trimming definitions caused a TypeError);
@@ -1991,8 +2072,23 @@ export class ExtensionModule {
           }
         });
       }
+      // KB record: OLD shows the big Categories card closed;
+      // stock/final-parity opened the table. Close once per
+      // record; reopening by clicking the card is respected.
+      if (/^#\/knowledge-base\/record\//.test(hash) &&
+          !doneFor.has('kb-close-' + hash)) {
+        const card = document.querySelector(
+          '.sub-panel-banner .insight-panel-card') as HTMLElement | null;
+        if (card && card.classList.contains(
+            'sub-panel-banner-button-active')) {
+          doneFor.add('kb-close-' + hash);
+          setTimeout(() => card.click(), 800);
+        } else if (card) {
+          doneFor.add('kb-close-' + hash);
+        }
+      }
       // Meetings/KB record: subpanel table already open like OLD.
-      if (/^#\/(meetings|knowledge-base)\/record\//.test(hash) &&
+      if (/^#\/meetings\/record\//.test(hash) &&
           !doneFor.has(hash) &&
           document.querySelector('.sub-panel-banner .insight-panel-card')) {
         doneFor.add(hash);
@@ -2008,6 +2104,23 @@ export class ExtensionModule {
         }
       });
     };
+    // OLD: clicking anywhere on a list row opens the record.
+    // Stock 8.10 only the name link works. Delegate: row click
+    // (not checkbox/link/button/input) clicks the record link.
+    if (!(window as any).__advocaseRowClick) {
+      (window as any).__advocaseRowClick = true;
+      document.addEventListener('click', (ev) => {
+        const t = ev.target as HTMLElement;
+        if (!t || !t.closest) { return; }
+        if (t.closest('a,button,input,select,textarea,label,' +
+            '.checkbox-container,.dropdown-menu')) { return; }
+        const row = t.closest('table tbody tr.cdk-row') as HTMLElement | null;
+        if (!row) { return; }
+        const link = row.querySelector(
+          'a[href*="/record/"]') as HTMLAnchorElement | null;
+        if (link) { link.click(); }
+      }, true);
+    }
     apply();
     let scheduled = false;
     const observer = new MutationObserver(() => {
