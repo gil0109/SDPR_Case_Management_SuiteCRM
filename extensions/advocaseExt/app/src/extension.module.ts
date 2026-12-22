@@ -995,6 +995,38 @@ export class ExtensionModule {
                         }
                     });
                 });
+                // OLD dashboard: clicking anywhere on a My Open
+                // Cases row opens the case, not just the Subject
+                // link. The dashlet lives in this legacy iframe,
+                // so the shell list row-click handler never sees
+                // these clicks -- delegate inside the iframe.
+                // Edit/view icons, links, buttons and pagination
+                // keep their own behaviour.
+                const dw = doc.defaultView as any;
+                if (dw && !dw.__advocaseDashRowClick) {
+                    dw.__advocaseDashRowClick = true;
+                    doc.addEventListener('click', (ev: Event) => {
+                        const t = ev.target as HTMLElement;
+                        if (!t || !t.closest) { return; }
+                        if (t.closest('a,button,input,select,textarea,' +
+                            'label,.pagination,.dashletToolSet')) {
+                            return;
+                        }
+                        const row = t.closest(
+                            '.dashletPanel table tbody tr,' +
+                            '.dashletPanel .list tbody tr'
+                        ) as HTMLElement | null;
+                        if (!row) { return; }
+                        const link = row.querySelector(
+                            'a[href*="/record/"]'
+                        ) as HTMLAnchorElement | null;
+                        if (link) { link.click(); }
+                    }, true);
+                }
+                setAll(doc,
+                    '.dashletPanel table tbody tr,' +
+                    '.dashletPanel .list tbody tr',
+                    {'cursor': 'pointer'});
                 // Re-apply when the iframe DOM changes (dropdown opens)
                 const w = doc.defaultView as any;
                 if (w && !w.__advocaseDashFinalV2) {
@@ -1627,9 +1659,15 @@ export class ExtensionModule {
         // "RELATED TO" caps; OLD record says "Accounts", edit
         // "Related to" (same mapping as the Account label above).
         if (onMeetings && text.toUpperCase() === 'RELATED TO') {
-          node.dataset.advocaseLabel = '1';
-          node.style.textTransform = 'none';
-          node.textContent = onMeetingsEdit ? 'Related to' : 'Accounts';
+          // Guard: 'Related to' also uppercases to 'RELATED TO';
+          // rewriting it on every mutation looped the observer
+          // and hung Meetings create/record (parity3, 2026-12-22).
+          const target = onMeetingsEdit ? 'Related to' : 'Accounts';
+          if (text !== target) {
+            node.dataset.advocaseLabel = '1';
+            node.style.textTransform = 'none';
+            node.textContent = target;
+          }
           return;
         }
         if (onMeetingsEdit &&
@@ -1879,7 +1917,24 @@ export class ExtensionModule {
         'html body .subpanel-aok_knowledgebase_categories' +
           ' .btn-outline-light{background:#fff!important;' +
           'background-color:#fff!important;color:#013366!important;' +
-          'border:1px solid #8a8a8a!important;}'
+          'border:1px solid #8a8a8a!important;}',
+        // Expanded subpanel Create/Link: white like OLD, not
+        // pale outline-on-dark (looks disabled in stock).
+        'html body .sub-panel .btn-outline-light,' +
+          'html body .card.panel-card .btn-outline-light{' +
+          'background:#fff!important;background-color:#fff!important;' +
+          'color:#013366!important;border:1px solid #8a8a8a!important;}',
+        // No flash of open tables while default-closing runs.
+        'body.advocase-subpanels-closing .card.panel-card' +
+          '[class*="subpanel-"]{display:none!important;}',
+        // Parity5: OLD never shows Activities/History. Their
+        // cards are hidden in apply(), but a saved-open
+        // Activities subpanel renders its table seconds after
+        // load, after the closing pass -- hide the panels
+        // permanently so late rendering cannot show them.
+        'html body .card.panel-card.subpanel-activities,' +
+          'html body .card.panel-card.subpanel-history' +
+          '{display:none!important;}'
       ].join('\n');
       document.head.appendChild(style);
     }
@@ -2045,7 +2100,21 @@ export class ExtensionModule {
           const up = t.toUpperCase();
           if (up === 'ACTIVITIES' || up === 'HISTORY') {
             (card as HTMLElement).style.display = 'none';
+            const col = card.closest(
+              '.sub-panel-banner-body-table-col') as HTMLElement | null;
+            if (col) { col.style.display = 'none'; }
           } else if (t) {
+            // OLD Cases card order: Contacts, Attachments,
+            // Communications (stock 8.10 reverses it).
+            if (/^#\/cases\/record\//.test(hash)) {
+              const order: { [k: string]: string } = {
+                'CONTACTS': '1', 'ATTACHMENTS': '2',
+                'COMMUNICATIONS': '3'
+              };
+              if (order[up]) {
+                (card as HTMLElement).style.order = order[up];
+              }
+            }
             title.style.textTransform = 'none';
             if (title.textContent !== titleCase(t)) {
               title.textContent = titleCase(t);
@@ -2065,7 +2134,8 @@ export class ExtensionModule {
       if (/^#\/knowledge-base(\/|\?|$)/.test(hash)) {
         document.querySelectorAll('.list-view-title').forEach((el) => {
           if ((el.textContent || '').trim().toUpperCase() ===
-              'KNOWLEDGE BASE') {
+              'KNOWLEDGE BASE' &&
+              (el.textContent || '').trim() !== 'Knowledge Base') {
             (el as HTMLElement).style.setProperty(
               'text-transform', 'none', 'important');
             el.textContent = 'Knowledge Base';
@@ -2087,6 +2157,45 @@ export class ExtensionModule {
           doneFor.add('kb-close-' + hash);
         }
       }
+      // Parity5 close hidden active cards too (Activities/
+      // History): skipping display:none cards left a
+      // saved-open Activities table to render late.
+      // Cases/Contacts record: OLD subpanels are closed by
+      // default -- cards only, table appears when a card is
+      // clicked. Stock 8.10 opens every table. Close the
+      // active cards once per record (sequentially, verified
+      // live); reopening by clicking a card is respected.
+      // Communications/Calls stay open: OLD shows those tables.
+      if (/^#\/(cases|contacts)\/record\//.test(hash) &&
+          !doneFor.has('close-subpanels-' + hash)) {
+        const cards = Array.from(document.querySelectorAll(
+          '.sub-panel-banner .insight-panel-card')) as HTMLElement[];
+        if (cards.length) {
+          doneFor.add('close-subpanels-' + hash);
+          document.body.classList.add('advocase-subpanels-closing');
+          setTimeout(() => document.body.classList.remove(
+            'advocase-subpanels-closing'), 9000);
+          void (async (): Promise<void> => {
+            await sleep(1200);
+            for (let round = 0; round < 3; round++) {
+              if ((window.location.hash || '') !== hash) { return; }
+              const active = (Array.from(document.querySelectorAll(
+                '.sub-panel-banner .insight-panel-card'
+              )) as HTMLElement[]).filter((c) =>
+                c.classList.contains('sub-panel-banner-button-active'));
+              if (!active.length) {
+                document.body.classList.remove(
+                  'advocase-subpanels-closing');
+                return;
+              }
+              for (const card of active) {
+                card.click();
+                await sleep(900);
+              }
+            }
+          })();
+        }
+      }
       // Meetings/KB record: subpanel table already open like OLD.
       if (/^#\/meetings\/record\//.test(hash) &&
           !doneFor.has(hash) &&
@@ -2094,6 +2203,48 @@ export class ExtensionModule {
         doneFor.add(hash);
         void autoOpen(hash);
       }
+      // Parity3 (2026-12-22 exhaustive traversal): OLD list
+      // text size, filter font leak, footer casing, purple
+      // subpanel links, CreateLink label, Actions header,
+      // icon-only row button labels.
+      if (!document.getElementById('advocase-parity3')) {
+        const st = document.createElement('style');
+        st.id = 'advocase-parity3';
+        st.textContent =
+          'table tbody td,table thead th{font-size:16px!important}' +
+          '.list-view-title{font-size:36px!important}' +
+          '.filter-panel input,.filter-panel select,' +
+          '.filter-panel .ng-select,.filter-panel .ng-placeholder' +
+          '{font-family:inherit!important}' +
+          'footer a,.footer a{text-transform:none!important}' +
+          '.sub-panel-banner a,.insight-panel a' +
+          '{color:#255a90!important}';
+        document.head.appendChild(st);
+      }
+      document.querySelectorAll('a,button,span').forEach((el) => {
+        if ((el.textContent || '').trim() === 'CreateLink') {
+          el.textContent = 'Create Link';
+        }
+      });
+      document.querySelectorAll('table thead th').forEach((th) => {
+        if (!(th.textContent || '').trim() &&
+            th.closest('table')?.querySelector(
+              'tbody tr td:last-child button')) {
+          th.textContent = 'Actions';
+        }
+      });
+      document.querySelectorAll(
+        'table tbody tr td:last-child button').forEach((b) => {
+        const btn = b as HTMLElement;
+        if (!btn.getAttribute('aria-label') &&
+            !(btn.textContent || '').trim()) {
+          const icon = btn.querySelector(
+            '[class*="phone"],[class*="call"]') ? 'Log Call'
+            : 'Create Document';
+          btn.setAttribute('aria-label', icon);
+          btn.setAttribute('title', icon);
+        }
+      });
       // Reports classic iframe.
       document.querySelectorAll('iframe').forEach((f) => {
         const frame = f as HTMLIFrameElement;

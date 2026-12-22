@@ -34,6 +34,9 @@ and [docs/MIGRATION-8.10.4.md](docs/MIGRATION-8.10.4.md) for the
 
 ## Quick start (local, WSL)
 
+> **New developer?** Follow [docs/LOCAL-DEV-WSL.md](docs/LOCAL-DEV-WSL.md) — clone, VS Code in WSL, `.env`, build, run, login, step by step.
+
+
 Prerequisites: Docker with Compose, and a `.env` file in
 `docker/suitecrm-image/` (database, SAML and session settings — never
 commit real secrets). **No Node/Yarn on your machine**: the `bcgovTheme`

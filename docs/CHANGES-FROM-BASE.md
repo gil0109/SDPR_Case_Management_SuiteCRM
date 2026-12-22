@@ -1071,3 +1071,36 @@ change.
 **Upgrade risk:** low — CSS/JS stops matching harmlessly if stock
 markup changes and stock look returns; row-click simply stops
 working if list markup changes.
+
+## Exhaustive traversal fixes (2026-12-22 parity3)
+
+Staff see: Schedule Communication / Communication record no
+longer hangs; list text back to old size; filter dropdown text
+in the normal font; footer "Back To Top"; subpanel Create/Link
+blue not purple-grey and "Create Link" spaced; list Actions
+column headed; row icon buttons labelled for screen readers.
+Layer: advocaseExt CSS/JS only. Upgrade risk: low, stock
+fallback if selectors change; label-loop guards are plain
+conditionals.
+
+## Parity4 dashboard row click + subpanel defaults (2026-12-22)
+
+- Staff see: clicking anywhere on a My Open Cases dashboard row
+  opens the case (OLD behaviour), not just the Subject link.
+  Cases/Contacts record subpanels start closed (cards only,
+  OLD order Contacts / Attachments / Communications on Cases,
+  no Activities/History); clicking a card opens its table.
+  Communications/Calls tables stay open like OLD. Expanded
+  subpanel Create/Link buttons are white/readable.
+- Layer: advocaseExt CSS/JS only. Upgrade risk: low; if stock
+  markup changes, dashboard/subpanels fall back to stock.
+
+## Parity5 Activities table late render (2026-12-22)
+
+- Staff see: Cases/Contacts records never show an Activities
+  or History table. Parity4 hid the cards, but a saved-open
+  Activities subpanel rendered its table a few seconds after
+  load; that late table is now hidden permanently and the
+  saved-open state is closed on load.
+- Layer: advocaseExt CSS/JS only. Upgrade risk: low; if stock
+  markup changes, subpanels fall back to stock.
