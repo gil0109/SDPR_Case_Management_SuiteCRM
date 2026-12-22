@@ -1,12 +1,12 @@
 dependencies:
-- name: mariadb-galera
-  repository: https://charts.bitnami.com/bitnami
-  version: 11.3.2
+- name: mariadb
+  repository: oci://registry-1.docker.io/cloudpirates
+  version: 0.18.1
 - name: redis-cluster
   repository: https://charts.bitnami.com/bitnami
   version: 10.0.1
 - name: backup-storage
   repository: https://bcgov.github.io/helm-charts
   version: 0.1.13
-digest: sha256:1a4057aa451a8f9fc462dabe75194ab2a822b19f6e4413ea1a7925798fe57c10
-generated: "2024-06-30T14:10:07.01774-07:00"
+digest: sha256:4631e087b5a0f593e20c08b540cd02070d2e3c636d8e23e480fe06c5298c1d98
+generated: "2026-12-21T17:20:52.086220402-07:00"

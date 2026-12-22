@@ -42,21 +42,75 @@ redis-cluster:
   existingSecret: suitecrm-redis-credentials
   existingSecretPasswordKey: redis-password
 
-## Dependency HA DB
-mariadb-galera:
-  existingSecret: suitecrm-database-credentials
-  # podSecurityContext:
-  #   enabled: false
-  # containerSecurityContext:
-  #   enabled: false
-  replicaCount: 3
+## Dependency HA DB — CloudPirates mariadb chart, Galera mode (replaces Bitnami mariadb-galera).
+## Secrets are NOT in git: auth uses the existing suitecrm-database-credentials secret
+## (keys mariadb-root-password / mariadb-password); SST uses a separate mariadb-galera
+## secret (keys sst-user / sst-password). Create both from Vault / oc create secret.
+mariadb:
+  auth:
+    existingSecret: suitecrm-database-credentials
+    database: suitecrm
+    username: suitecrm
+  galera:
+    enabled: true
+    name: galera
+    replicaCount: 3
+    bootstrap:
+      enabled: true
+    podManagementPolicy: Parallel
+    wsrepMethod: mariabackup
+    wsrepSlaveThreads: 2
+    sst:
+      existingSecret: mariadb-galera
+    innodb:
+      flushLogAtTrxCommit: 2
+      bufferPoolSize: "512M"
   persistence:
-    size: 2G
-  db:
-    user: suitecrm
-    name: suitecrm
-  networkPolicy:
-    allowExternal: false
+    enabled: true
+    storageClass: netapp-block-standard
+    accessModes:
+      - ReadWriteOnce
+    size: 2Gi
+  # BC Gov restricted SCC: clear chart UID/GID 999 defaults
+  podSecurityContext:
+    fsGroup: null
+  containerSecurityContext:
+    runAsUser: null
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: mariadb
+          topologyKey: kubernetes.io/hostname
+  # Chart 0.18.1 has PDB values but no PDB template; supply via extraObjects.
+  podDisruptionBudget:
+    enabled: false
+  extraObjects:
+    - apiVersion: policy/v1
+      kind: PodDisruptionBudget
+      metadata:
+        name: mariadb
+      spec:
+        minAvailable: 2
+        unhealthyPodEvictionPolicy: AlwaysAllow
+        selector:
+          matchLabels:
+            app.kubernetes.io/name: mariadb
+            app.kubernetes.io/instance: mariadb
+  image:
+    imagePullPolicy: IfNotPresent
+    tag: "11.8"
 
 ## Dependecy Backup Storage
 backup-storage:
@@ -79,7 +133,7 @@ backup-storage:
 
   env:
     DATABASE_SERVICE_NAME:
-      value: suitecrm-mariadb-galera
+      value: suitecrm-mariadb
     NUM_BACKUPS:
       value: "31"
     DAILY_BACKUPS:
@@ -98,7 +152,7 @@ backup-storage:
       value: "root"
 
   backupConfig: |
-    suitecrm-mariadb-galera:3306/advocase
+    suitecrm-mariadb:3306/advocase
 
     0 1 * * * default ./backup.sh -s
     0 4 * * * default ./backup.sh -s -v all

@@ -21,6 +21,8 @@ export class ExtensionModule {
         this.installAdvocaseBreadcrumbPagination();
         this.installAdvocaseCasesFilterCompact();
         this.installAdvocaseRecordLabels();
+        this.installAdvocaseCallsSubpanels();
+        this.installAdvocaseFinalParity();
     }
 
     init(): void {
@@ -36,6 +38,8 @@ export class ExtensionModule {
     this.installAdvocaseBreadcrumbPagination();
     this.installAdvocaseCasesFilterCompact();
     this.installAdvocaseRecordLabels();
+    this.installAdvocaseCallsSubpanels();
+    this.installAdvocaseFinalParity();
     }
 
     // Advocase layer sits on top of bcgovTheme: same BC Gov theme, but the
@@ -506,8 +510,10 @@ export class ExtensionModule {
     // .settings-button, .list-view-tableactions,
     // .list-view-table thead/.primary-table-header,
     // .bulk-action-button/.table-action-button/.pagination-button.
-    // Chips use nth-last-child (Assigned/Status before Actions on
-    // Cases) -- no field-name class exists on stock cells.
+    // Chips target field-name classes (verified in live DOM:
+    // field-name-assigned_user_name, field-name-state on Cases).
+    // nth-last-child was wrong off Cases: on Communications it put
+    // an orange pill on the empty Contact column (2026-12-21).
     // Cosmetic fallback: markup change = bcgovTheme blue returns.
     private installAdvocaseListProdLook(): void {
         if (typeof document === 'undefined') {
@@ -583,13 +589,15 @@ export class ExtensionModule {
             'html body .list-view .list-view-table td{color:#1a1a1a!important;vertical-align:middle;}',
             'html body .list-view .list-view-table td a{color:#1a1a1a!important;}',
             'html body .list-view .list-view-table td a:hover{color:#255A90!important;}',
-            // Assigned / Status pill chips (columns before Actions)
-            'html body .list-view .list-view-table tbody td:nth-last-child(3) > *,' +
-                'html body .list-view .list-view-table tbody td:nth-last-child(2) > *{' +
+            // Assigned (yellow) / Cases State (green) pill chips,
+            // by field name -- not column position, so Communications
+            // Contact and other columns stay plain like OLD.
+            'html body .list-view .list-view-table tbody td .field-name-assigned_user_name,' +
+                'html body .list-view .list-view-table tbody td .field-name-state{' +
                 'display:inline-block;padding:.15rem .6rem;border-radius:6px;white-space:nowrap;}',
-            'html body .list-view .list-view-table tbody td:nth-last-child(3) > *{' +
+            'html body .list-view .list-view-table tbody td .field-name-assigned_user_name{' +
                 'background:#fdf3e0!important;border:1px solid #e8a33d!important;color:#1a1a1a!important;}',
-            'html body .list-view .list-view-table tbody td:nth-last-child(2) > *{' +
+            'html body .list-view .list-view-table tbody td .field-name-state{' +
                 'background:#eef7ee!important;border:1px solid #4a9e4a!important;color:#1a1a1a!important;}',
             // Row action icons: BC Gov blue, not purple
             'html body .list-view .list-view-table td svg,html body .list-view .list-view-table td svg path{' +
@@ -1088,7 +1096,7 @@ export class ExtensionModule {
                     'left:-9999px!important;top:0!important;}',
                 // Room for the Export bar above the table while selected
                 'html body.advocase-export-open .list-view{' +
-                    'margin-top:54px!important;}',
+                    'padding-top:128px!important;}',
                 // Row checkboxes clickable; normal tick, not stock red X
                 // (suite8 _checkbox.scss uses checkbox_cross.svg)
                 'html body .list-view tbody input[type="checkbox"],' +
@@ -1194,8 +1202,8 @@ export class ExtensionModule {
                 '.list-view table, .list-view .list-view-table, .list-view');
             if (!anchor) { return; }
             const r = anchor.getBoundingClientRect();
-            const top = Math.round(r.top + window.scrollY - 48);
-            const left = Math.round(r.left + window.scrollX);
+            const top = Math.round(r.top + window.scrollY + 72);
+            const left = Math.round(r.left + window.scrollX + 24);
             if (bar.style.top !== top + 'px') { bar.style.top = top + 'px'; }
             if (bar.style.left !== left + 'px') {
                 bar.style.left = left + 'px';
@@ -1551,18 +1559,110 @@ export class ExtensionModule {
     (window as any).__advocaseRecordLabels = true;
     const keep = new Set(['OASQ', 'ASQ', 'CLBC', 'GSA', 'ID', 'KB']);
     const polish = (): void => {
+      const hash = window.location.hash || '';
+      const onMeetings = /^#\/meetings(\/|\?|$)/.test(hash);
+      const onMeetingsEdit = /^#\/meetings\/edit(\/|\?|$)/.test(hash);
+      const onCalls = /^#\/calls(\/|\?|$)/.test(hash);
       document.querySelectorAll(
-        '.field-layout-field-label-wrapper label, .panel-title .title'
+        '.field-layout-field-label-wrapper label,' +
+        ' .field-layout-field-label-wrapper .dynamic-label,' +
+        ' .panel-title .title, .dynamic-label'
       ).forEach((el) => {
         const node = el as HTMLElement;
-        if (node.dataset.advocaseLabel) { return; }
         const text = (node.textContent || '').trim();
-        if (!text || text !== text.toUpperCase() || !/[A-Z]/.test(text)) { return; }
+        if (!text) { return; }
+        // Mappings run before the once-only flag: the title-case
+        // pass may flag a label during a route transition, before
+        // the meetings hash is visible to this observer.
+        // Communications parent field: stock label is "Account"
+        // (CSS-uppercased to ACCOUNT); OLD edit says "Related to",
+        // OLD record says "Accounts". Date: OLD edit "Start Date",
+        // OLD record "Date of Communication & Time".
+        if (onMeetings && text === 'Account') {
+          node.dataset.advocaseLabel = '1';
+          node.style.textTransform = 'none';
+          node.textContent = onMeetingsEdit ? 'Related to' : 'Accounts';
+          return;
+        }
+        if (onMeetingsEdit && text === 'Date Of Communication & Time') {
+          node.dataset.advocaseLabel = '1';
+          node.textContent = 'Start Date';
+          return;
+        }
+        // Calls parent field: stock label is "Account"
+        // (CSS-uppercased to ACCOUNT); OLD Create/Edit says
+        // "Related to:" and the list/filter say "Related to".
+        if (onCalls && text === 'Account') {
+          node.dataset.advocaseLabel = '1';
+          node.style.textTransform = 'none';
+          node.textContent = 'Related to';
+          return;
+        }
+        // Calls assignee: NEW stock label is "Assign To";
+        // OLD Create/Edit/list say "Assigned to".
+        if (onCalls && text === 'Assign To') {
+          node.dataset.advocaseLabel = '1';
+          node.textContent = 'Assigned to';
+          return;
+        }
+        // Final parity: small words stay lowercase like OLD
+        // ("Date of Communication", "City for Case"), including
+        // labels an earlier polish pass already title-cased.
+        if (/ (Of|For|The|And|Or|To) /.test(text)) {
+          node.dataset.advocaseLabel = '1';
+          node.textContent = text.replace(/ (Of|For|The|And|Or|To) /g,
+            (m) => m.toLowerCase());
+          return;
+        }
+        // Communication with no related account: stock label stays
+        // "RELATED TO" caps; OLD record says "Accounts", edit
+        // "Related to" (same mapping as the Account label above).
+        if (onMeetings && text.toUpperCase() === 'RELATED TO') {
+          node.dataset.advocaseLabel = '1';
+          node.style.textTransform = 'none';
+          node.textContent = onMeetingsEdit ? 'Related to' : 'Accounts';
+          return;
+        }
+        if (onMeetingsEdit &&
+            text === 'Date of Communication & Time') {
+          node.dataset.advocaseLabel = '1';
+          node.textContent = 'Start Date';
+          return;
+        }
+        if (onMeetings && text === 'Assigned to') {
+          node.dataset.advocaseLabel = '1';
+          node.textContent = 'Assign to';
+          return;
+        }
+        if (onCalls && text === 'Assign to') {
+          node.dataset.advocaseLabel = '1';
+          node.textContent = 'Assigned to';
+          return;
+        }
+        // Cases record assignee: stock "Assign To", OLD "Assign to"
+        // (Calls already mapped to "Assigned to" above).
+        if (text === 'Assign To') {
+          node.dataset.advocaseLabel = '1';
+          node.textContent = 'Assign to';
+          return;
+        }
+        // Stock modern label; OLD wording is "Assign to" (filter
+        // already gets it from custom language LBL_ASSIGNED_TO).
+        if (text === 'Assigned To') {
+          node.dataset.advocaseLabel = '1';
+          node.textContent = 'Assign to';
+          return;
+        }
+        if (node.dataset.advocaseLabel) { return; }
+        if (text !== text.toUpperCase() || !/[A-Z]/.test(text)) { return; }
         node.dataset.advocaseLabel = '1';
-        node.textContent = text.split(/(\s+)/).map((word) =>
+        const small = new Set(['of', 'for', 'the', 'and', 'or', 'to']);
+        node.textContent = text.split(/(\s+)/).map((word, i) =>
           keep.has(word.replace(/[^A-Z]/g, ''))
             ? word
-            : word.charAt(0) + word.slice(1).toLowerCase()
+            : (i > 0 && small.has(word.toLowerCase())
+              ? word.toLowerCase()
+              : word.charAt(0) + word.slice(1).toLowerCase())
         ).join('');
       });
     };
@@ -1570,4 +1670,356 @@ export class ExtensionModule {
     new MutationObserver(polish).observe(document.body,
       { childList: true, subtree: true });
   }
+
+  // Calls record subpanels: OLD Advocase shows the Contacts / Users /
+  // Leads tables already open under the record (dark-blue headers).
+  // Stock 8.10 shows only a "Relationships" bar with count cards;
+  // each table appears only after clicking its card, and the fourth
+  // card (Security Groups, which OLD does not show on Calls) renders
+  // as a lock icon with no label. On a Calls record, open the first
+  // three subpanels once (closing one with its x is respected -- the
+  // data flag stops us reopening it), hide the fourth card, and
+  // recolour the stock purple card text BC Gov blue. If stock markup
+  // changes on upgrade this simply stops matching and the record
+  // falls back to stock collapsed Relationships.
+  private installAdvocaseCallsSubpanels(): void {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') {
+      return;
+    }
+    if ((window as any).__advocaseCallsSubpanels) { return; }
+    (window as any).__advocaseCallsSubpanels = true;
+    const doneFor = new Set<string>();
+    const sleep = (ms: number): Promise<void> =>
+      new Promise((resolve) => setTimeout(resolve, ms));
+    const cards = (): HTMLElement[] => Array.from(
+      document.querySelectorAll('.sub-panel-banner .insight-panel-card')
+    ) as HTMLElement[];
+    const run = async (hash: string): Promise<void> => {
+      // Wait for the record to finish loading, then open the
+      // subpanels, checking the active state of each card and
+      // retrying. Clicking during load, or all at once, opens
+      // the wrong subpanel / loses tables (verified live
+      // 2026-12-21 in the local runtime).
+      await sleep(6000);
+      for (let round = 0; round < 4; round++) {
+        if ((window.location.hash || '') !== hash) { return; }
+        const active = cards().map((c) =>
+          c.classList.contains('sub-panel-banner-button-active'));
+        if (active[0] && active[1] && active[2] && !active[3]) { break; }
+        for (let index = 0; index < 3; index++) {
+          const card = cards()[index];
+          if (card && !card.classList.contains(
+              'sub-panel-banner-button-active')) {
+            card.click();
+            await sleep(4000);
+          }
+        }
+        // Toggle Security Groups off if it opened instead
+        // (OLD does not show it on Calls).
+        const fourthCard = cards()[3];
+        if (fourthCard && fourthCard.classList.contains(
+            'sub-panel-banner-button-active')) {
+          fourthCard.click();
+          await sleep(2000);
+        }
+      }
+      const fourth = cards()[3];
+      if (fourth) {
+        const col = fourth.closest(
+          '.sub-panel-banner-body-table-col') as HTMLElement | null;
+        if (col) { col.style.display = 'none'; }
+      }
+    };
+    const open = (): void => {
+      const hash = window.location.hash || '';
+      if (!/^#\/calls\/record\//.test(hash)) { return; }
+      if (!document.getElementById('advocase-calls-subpanels-style')) {
+        const style = document.createElement('style');
+        style.id = 'advocase-calls-subpanels-style';
+        style.textContent =
+          '.sub-panel-banner .insight-panel-card,' +
+          '.sub-panel-banner .insight-panel-card *{' +
+          'color:#013366!important;}';
+        document.head.appendChild(style);
+      }
+      const fourth = cards()[3];
+      if (fourth) {
+        const col = fourth.closest(
+          '.sub-panel-banner-body-table-col') as HTMLElement | null;
+        if (col) { col.style.display = 'none'; }
+      }
+      if (cards().length >= 3 && !doneFor.has(hash)) {
+        doneFor.add(hash);
+        void run(hash);
+      }
+    };
+    open();
+    new MutationObserver(open).observe(document.body,
+      { childList: true, subtree: true });
+  }
+
+  // Final combined parity (2026-12-21 action batches): Reports,
+  // Knowledge Base, Meetings and Cases/Contacts record views look
+  // and behave like OLD Advocase. Advocase only; every selector was
+  // verified in the live NEW runtime DOM. If stock markup changes
+  // on upgrade, each piece simply stops matching and stock returns
+  // -- cosmetic fallback, nothing breaks.
+  private installAdvocaseFinalParity(): void {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') {
+      return;
+    }
+    if ((window as any).__advocaseFinalParity) { return; }
+    (window as any).__advocaseFinalParity = true;
+
+    if (!document.getElementById('advocase-final-parity')) {
+      const style = document.createElement('style');
+      style.id = 'advocase-final-parity';
+      style.textContent = [
+        // Subpanels bar: dark blue like OLD, white cards below it
+        'html body .sub-panel-banner .accordion-header.card-header{' +
+          'background:#013366!important;background-color:#013366!important;' +
+          'color:#fff!important;border:none!important;}',
+        'html body .sub-panel-banner .sub-panel-banner-header,' +
+          'html body .sub-panel-banner .sub-panel-banner-header *{' +
+          'color:#fff!important;background:transparent!important;}',
+        'html body .sub-panel-banner .insight-panel-card{' +
+          'background:#fff!important;background-color:#fff!important;' +
+          'border:1px solid #c9ced6!important;border-radius:8px;' +
+          'padding:.7rem 1rem!important;cursor:pointer;}',
+        'html body .sub-panel-banner .insight-panel-card *{' +
+          'color:#013366!important;}',
+        'html body .sub-panel-banner .insight-panel-card' +
+          '.sub-panel-banner-button-active{' +
+          'border-color:#013366!important;' +
+          'box-shadow:inset 0 -3px 0 #013366!important;}',
+        // Record Actions -> white "More Actions" like OLD
+        'html body button.dropdown-toggle.button-group-button' +
+          '.settings-button.advocase-more-actions{' +
+          'background:#fff!important;background-color:#fff!important;' +
+          'color:#1a1a1a!important;border:1px solid #8a8a8a!important;' +
+          'border-radius:6px;box-shadow:none!important;}',
+        // Knowledge Base Categories Create/Link: white buttons
+        'html body .subpanel-aok_knowledgebase_categories' +
+          ' .btn-outline-light{background:#fff!important;' +
+          'background-color:#fff!important;color:#013366!important;' +
+          'border:1px solid #8a8a8a!important;}'
+      ].join('\n');
+      document.head.appendChild(style);
+    }
+
+    const doneFor = new Set<string>();
+    const sleep = (ms: number): Promise<void> =>
+      new Promise((resolve) => setTimeout(resolve, ms));
+    const titleCase = (s: string): string => s.toLowerCase()
+      .replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
+    // Auto-open one subpanel card (Meetings Contacts, KB Categories)
+    // like OLD, once per record; closing it is respected.
+    const autoOpen = async (hash: string): Promise<void> => {
+      await sleep(3500);
+      for (let round = 0; round < 3; round++) {
+        if ((window.location.hash || '') !== hash) { return; }
+        const card = document.querySelector(
+          '.sub-panel-banner .insight-panel-card') as HTMLElement | null;
+        if (!card) { await sleep(2000); continue; }
+        if (card.classList.contains('sub-panel-banner-button-active')) {
+          return;
+        }
+        card.click();
+        await sleep(3000);
+        if (card.classList.contains('sub-panel-banner-button-active')) {
+          return;
+        }
+      }
+    };
+
+    // Reports classic iframe: dark bars, title-case labels, Edit
+    // button beside white More Actions, Scheduled Reports open,
+    // Security Groups + ALL tab hidden, blue tree links, OLD tabs,
+    // Cancel (white) before Save. Selectors verified live.
+    const fixReportsFrame = (frame: HTMLIFrameElement): void => {
+      try {
+        const doc = frame.contentDocument;
+        if (!doc || !doc.body) { return; }
+        if ((frame.src || '').indexOf('module=AOR_Reports') === -1 &&
+            doc.URL.indexOf('module=AOR_Reports') === -1) { return; }
+        if (!doc.getElementById('advocase-reports-parity')) {
+          const st = doc.createElement('style');
+          st.id = 'advocase-reports-parity';
+          st.textContent = [
+            'body .panel-heading,body .panel-heading-collapse,' +
+              '#whole_subpanel_aor_scheduled_reports_aor_reports' +
+              ' .panel-heading{background:#013366!important;' +
+              'background-color:#013366!important;' +
+              'background-image:none!important;color:#fff!important;}',
+            'body .panel-heading a,body .panel-heading *{' +
+              'color:#fff!important;}',
+            'body .label{text-transform:none!important;' +
+              'background:transparent!important;' +
+              'background-color:transparent!important;' +
+              'color:#1a1a1a!important;}',
+            '#whole_subpanel_securitygroups{display:none!important;}',
+            '#All_sp_tab{display:none!important;}',
+            '#tab-actions .dropdown-menu{background:#fff!important;' +
+              'background-color:#fff!important;' +
+              'border:1px solid #c9ced6!important;}',
+            '#tab-actions .dropdown-menu a,#tab-actions .dropdown-menu input{' +
+              'color:#013366!important;background:#fff!important;}',
+            '#fieldTree a,#fieldTreeLeafs a{color:#255A90!important;}',
+            '.tab-togglers .tab-toggler a{background:transparent!important;' +
+              'color:#013366!important;text-decoration:underline!important;' +
+              'border:none!important;}',
+            '#CANCEL{background:#fff!important;' +
+              'background-color:#fff!important;color:#1a1a1a!important;' +
+              'border:1px solid #8a8a8a!important;}'
+          ].join('\n');
+          doc.head.appendChild(st);
+        }
+        const w = doc.defaultView as any;
+        // ACTIONS -> More Actions (white), BASIC -> Basic
+        const toggle = doc.querySelector(
+          '#tab-actions .dropdown-toggle') as HTMLElement | null;
+        if (toggle && (toggle.textContent || '').trim() === 'ACTIONS') {
+          toggle.textContent = 'More Actions';
+          toggle.style.cssText = 'background:#fff!important;' +
+            'background-color:#fff!important;color:#1a1a1a!important;' +
+            'border:1px solid #8a8a8a;border-radius:6px;' +
+            'padding:.45rem 1rem;font-weight:700;' +
+            'text-transform:none!important;';
+        }
+        const basic = doc.getElementById('tab0');
+        if (basic && (basic.textContent || '').trim()
+            .toUpperCase() === 'BASIC') {
+          basic.textContent = 'Basic';
+          (basic as HTMLElement).style.setProperty(
+            'text-transform', 'none', 'important');
+        }
+        // Standalone dark-blue Edit beside More Actions (the EDIT
+        // button restored in custom detailviewdefs starts life
+        // inside the dropdown; move the real element out so its
+        // stock click behaviour is preserved).
+        const editBtn = doc.getElementById('edit_button');
+        const tabActions = doc.getElementById('tab-actions');
+        if (editBtn && tabActions && toggle &&
+            editBtn.parentElement !== tabActions) {
+          editBtn.style.cssText = 'background:#013366!important;' +
+            'color:#fff!important;border:1px solid #013366;' +
+            'border-radius:6px;padding:.45rem 1.2rem;' +
+            'font-weight:700;cursor:pointer;' +
+            'text-transform:none!important;';
+          (tabActions as HTMLElement).style.cssText =
+            'display:flex;gap:.5rem;align-items:center;';
+          tabActions.insertBefore(editBtn, toggle);
+        }
+        // Scheduled Reports open like OLD, once per page load;
+        // closing it afterwards is respected.
+        if (w && !w.__advocaseScheduledOpened) {
+          const sched = doc.getElementById(
+            'subpanel_title_aor_scheduled_reports_aor_reports');
+          if (sched) {
+            w.__advocaseScheduledOpened = true;
+            if (sched.classList.contains('collapsed')) {
+              setTimeout(() => sched.click(), 600);
+            }
+          }
+        }
+        // Create/Edit: Cancel (white) before Save like OLD;
+        // Fields/Conditions/Charts title case.
+        const save = doc.getElementById('SAVE');
+        const cancel = doc.getElementById('CANCEL');
+        if (save && cancel && save.parentElement &&
+            cancel.parentElement === save.parentElement &&
+            save.compareDocumentPosition(cancel) &
+              Node.DOCUMENT_POSITION_FOLLOWING) {
+          save.parentElement.insertBefore(cancel, save);
+        }
+        doc.querySelectorAll('.tab-togglers .tab-toggler a')
+          .forEach((a) => {
+            const t = (a.textContent || '').trim();
+            if (t && t === t.toUpperCase()) {
+              a.textContent = titleCase(t);
+            }
+          });
+      } catch (e) { /* stock Reports screen stays */ }
+    };
+
+    const apply = (): void => {
+      const hash = window.location.hash || '';
+      // Relationships -> Subpanels; hide Activities/History cards
+      // (OLD does not show them; definitions stay, only the chips
+      // are hidden -- trimming definitions caused a TypeError);
+      // card titles title case like OLD.
+      document.querySelectorAll('.sub-panel-banner-header')
+        .forEach((h) => {
+          if ((h.textContent || '').trim() === 'Relationships') {
+            h.textContent = 'Subpanels';
+          }
+        });
+      document.querySelectorAll('.sub-panel-banner .insight-panel-card')
+        .forEach((card) => {
+          const title = card.querySelector(
+            '.sub-panel-banner-button-title') as HTMLElement | null;
+          if (!title) { return; }
+          const t = (title.textContent || '').trim();
+          const up = t.toUpperCase();
+          if (up === 'ACTIVITIES' || up === 'HISTORY') {
+            (card as HTMLElement).style.display = 'none';
+          } else if (t) {
+            title.style.textTransform = 'none';
+            if (title.textContent !== titleCase(t)) {
+              title.textContent = titleCase(t);
+            }
+          }
+        });
+      // Record Actions -> More Actions (white, OLD wording).
+      document.querySelectorAll(
+        'button.dropdown-toggle.button-group-button.settings-button'
+      ).forEach((btn) => {
+        if ((btn.textContent || '').trim() === 'Actions') {
+          btn.textContent = 'More Actions';
+          btn.classList.add('advocase-more-actions');
+        }
+      });
+      // Knowledge Base list heading capital B like OLD.
+      if (/^#\/knowledge-base(\/|\?|$)/.test(hash)) {
+        document.querySelectorAll('.list-view-title').forEach((el) => {
+          if ((el.textContent || '').trim().toUpperCase() ===
+              'KNOWLEDGE BASE') {
+            (el as HTMLElement).style.setProperty(
+              'text-transform', 'none', 'important');
+            el.textContent = 'Knowledge Base';
+          }
+        });
+      }
+      // Meetings/KB record: subpanel table already open like OLD.
+      if (/^#\/(meetings|knowledge-base)\/record\//.test(hash) &&
+          !doneFor.has(hash) &&
+          document.querySelector('.sub-panel-banner .insight-panel-card')) {
+        doneFor.add(hash);
+        void autoOpen(hash);
+      }
+      // Reports classic iframe.
+      document.querySelectorAll('iframe').forEach((f) => {
+        const frame = f as HTMLIFrameElement;
+        fixReportsFrame(frame);
+        if (!frame.dataset.advocaseReportsParity) {
+          frame.dataset.advocaseReportsParity = '1';
+          frame.addEventListener('load', () => fixReportsFrame(frame));
+        }
+      });
+    };
+    apply();
+    let scheduled = false;
+    const observer = new MutationObserver(() => {
+      if (scheduled) { return; }
+      scheduled = true;
+      requestAnimationFrame(() => {
+        scheduled = false;
+        apply();
+      });
+    });
+    observer.observe(document.body, {childList: true, subtree: true});
+    setInterval(apply, 2000);
+  }
 }
+

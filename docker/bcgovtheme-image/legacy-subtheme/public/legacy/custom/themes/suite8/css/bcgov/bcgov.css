@@ -314,3 +314,6 @@ body scrm-record .btn-primary,body scrm-edit-view .btn-primary,body .create-view
 body .relate-field .btn,body scrm-relate .btn,body scrm-attachment .btn{background:#fff!important;border:1px solid #013366!important;color:#013366!important}
 body .field-error,body .invalid-feedback,body .required{color:#ce3e39!important}
 body .is-invalid{border-color:#ce3e39!important}
+
+/* Advocase dashboard parity: OLD hides Activity POST + Reply/Delete (stock 8.10 shows them, OLD does not). Upgrade-safe CSS only; if selectors change, stock returns. */
+body .dashletNonTable, body .byLineRight { display:none !important; }

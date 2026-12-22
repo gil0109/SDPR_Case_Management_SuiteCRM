@@ -1,0 +1,18 @@
+# Advocase override of stock
+# config/services/module/recordview/subpanel_buttons_panel_limits.yaml
+# (SuiteCRM 8.10.4). Stock Large=4 caps the record-screen subpanel
+# chips at four, which pushed the Contacts chip off Cases and the
+# Cases/Contacts chips off Contacts (Activities/Communications/
+# History/Attachments filled the bar) -- staff could not click from
+# a Case to its Contacts like old Advocase. Raised so every defined
+# subpanel renders; Activities/History chips are hidden in
+# advocaseExt to match OLD (definitions stay -- trimming them
+# caused a subpanel TypeError). On a SuiteCRM upgrade: re-copy the
+# stock file and re-apply these numbers (check-upgrade flags drift).
+parameters:
+  module.recordview.subpanel_button_limits:
+    XSmall: 1
+    Small: 3
+    Medium: 5
+    Large: 7
+    XLarge: 7

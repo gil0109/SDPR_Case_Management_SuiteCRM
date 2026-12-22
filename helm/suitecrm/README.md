@@ -21,7 +21,7 @@ Table of contents:
 
 # Dependecies
 
-- [Bitnami MariaDB Galera Cluster Helm Chart](https://artifacthub.io/packages/helm/bitnami/mariadb-galera)
+- CloudPirates MariaDB Helm Chart (Galera mode), oci://registry-1.docker.io/cloudpirates/mariadb 0.18.1 — see docs/MARIADB-GALERA.md
 - [Bitnami Redis Cluster Helm Chart](https://artifacthub.io/packages/helm/bitnami/redis-cluster)
 - [BCGov Backup Storage Helm Chart](https://github.com/bcgov/helm-charts/tree/master/charts/backup-storage)
 
@@ -158,16 +158,16 @@ For more information on how to deploy the Redis Cluster Helm Chart, and all avai
 
 ## MariaDB Galera Cluster Dependency Parameters
 
-For more information on how to deploy the MariaDB Galera Cluster Helm Chart, and all available parameters, please refer to the [Bitnami MariaDB Galera Cluster Helm Chart](https://artifacthub.io/packages/helm/bitnami/mariadb-galera) page.
+For more information on how to deploy the MariaDB Galera Cluster Helm Chart, and all available parameters, please refer to the CloudPirates MariaDB Helm Chart (Galera mode), oci://registry-1.docker.io/cloudpirates/mariadb 0.18.1 — see docs/MARIADB-GALERA.md page.
 
 | Name | Description | Default |
 | ---- | ----------- | ------- |
-| `mariadb-galera.existingSecret` | Existing Secret Name containing the MariaDB Galera Cluster Password | `"suitecrm-database-credentials"` |
-| `mariadb-galera.replicaCount` | Number of MariaDB Galera Cluster replicas | `3` |
-| `mariadb-galera.persistence.size` | MariaDB Galera Cluster PVC size | `2Gi` |
-| `mariadb-galera.db.user` | MariaDB Galera Cluster Database Username | `"suitecrm"` |
-| `mariadb-galera.db.name` | MariaDB Galera Cluster Database Name | `"suitecrm"` |
-| `mariadb-galera.networkPolicy.allowExternal` | Allow external incoming traffic to MariaDB Galera Cluster Pods | `false` |
+| `mariadb.auth.existingSecret` | Existing Secret Name containing the MariaDB Galera Cluster Password | `"suitecrm-database-credentials"` |
+| `mariadb.galera.replicaCount` | Number of MariaDB Galera Cluster replicas | `3` |
+| `mariadb.persistence.size` | MariaDB Galera Cluster PVC size | `2Gi` |
+| `mariadb.auth.username` | MariaDB Galera Cluster Database Username | `"suitecrm"` |
+| `mariadb.auth.database` | MariaDB Galera Cluster Database Name | `"suitecrm"` |
+| `(removed — see templates/network-policy.yaml)` | Allow external incoming traffic to MariaDB Galera Cluster Pods | `false` |
 
 ## BC Gov Backup Storage Dependency Parameters
 
@@ -201,7 +201,7 @@ Environment variables used by this project to configure the BC Gov Backup Storag
 
 | Name | Description | Value |
 | ---- | ----------- | ----- |
-| `DATABASE_SERVICE_NAME` | The name of the service/host for the default database target. | `suitecrm-mariadb-galera` |
+| `DATABASE_SERVICE_NAME` | The name of the service/host for the default database target. | `suitecrm-mariadb` |
 | `NUM_BACKUPS` | This value is used with the daily backup strategy to set the number of backups to retain before pruning. | `31` |
 | `DAILY_BACKUPS` | When using the rolling backup strategy this value is used to determine the number of daily (Mon-Sat) backups to retain before pruning. | `6` |
 | `WEEKLY_BACKUPS` | When using the rolling backup strategy this value is used to determine the number of weekly (Sun) backups to retain before pruning. | `4` |
@@ -222,7 +222,7 @@ In the `values.yaml` file, you should define this property value as follows:
 ```yaml
 env:
   DATABASE_SERVICE_NAME:
-    value: suitecrm-mariadb-galera
+    value: suitecrm-mariadb
   NUM_BACKUPS:
     value: "31"
   DAILY_BACKUPS:
@@ -246,7 +246,7 @@ env:
 CRON backup configuration default value:
 
 ```
-suitecrm-mariadb-galera:3306/advocase
+suitecrm-mariadb:3306/advocase
 
 0 1 * * * default ./backup.sh -s
 0 4 * * * default ./backup.sh -s -v all
@@ -255,7 +255,7 @@ In the `values.yaml` file, you should define this property value as follows:
 
 ```yaml
 backupConfig: |
-  suitecrm-mariadb-galera:3306/advocase
+  suitecrm-mariadb:3306/advocase
 
   0 1 * * * default ./backup.sh -s
   0 4 * * * default ./backup.sh -s -v all

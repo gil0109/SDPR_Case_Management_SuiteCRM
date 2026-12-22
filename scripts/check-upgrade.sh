@@ -204,6 +204,24 @@ STOCK_ROUTING="$(first_file \
   "$STOCK/config/services/module/module_routing.yaml" \
   "$STOCK/core/backend/config/services/module/module_routing.yaml")"
 diff_check "$OUR_ROUTING" "$STOCK_ROUTING" "module_routing.yaml" 'record: (true|false)|^#'
+
+# subpanel_buttons_panel_limits.yaml: Advocase raises Large so the
+# Contacts/Cases subpanel chips are not pushed out of the bar. Any
+# other diff vs stock means upstream changed the limits -- re-copy
+# and re-apply the numbers.
+OUR_LIMITS="$REPO/extensions/advocaseExt/config/services/module/recordview/subpanel_buttons_panel_limits.yaml"
+STOCK_LIMITS="$(first_file \
+  "$STOCK/config/services/module/recordview/subpanel_buttons_panel_limits.yaml" \
+  "$STOCK/core/backend/config/services/module/recordview/subpanel_buttons_panel_limits.yaml")"
+diff_check "$OUR_LIMITS" "$STOCK_LIMITS" "subpanel_buttons_panel_limits.yaml" '(XSmall|Small|Medium|Large|XLarge):|^#'
+
+# Reports Edit: Advocase custom detailviewdefs must keep EDIT first
+# (stock 8.10 does not render a separate Edit button for Reports).
+if grep -q "0 => 'EDIT'" "$REPO/docker/advocase-image/custom/public/legacy/custom/modules/AOR_Reports/metadata/detailviewdefs.php" 2>/dev/null; then
+  ok "Reports detailviewdefs keeps EDIT button"
+else
+  warn "Reports detailviewdefs EDIT button missing -- Reports record would have no Edit"
+fi
 echo
 
 # ---------------------------------------------------------------- patches

@@ -908,3 +908,138 @@ added to the Meetings extension language file;
 **Upgrade risk:** ⚠️ re-copy stock `module_routing.yaml` on upgrade
 and re-apply the two `record: true` lines; label rewrite stops
 matching harmlessly if stock selectors change.
+
+### CloudPirates MariaDB Galera (replaces Bitnami)
+
+- **What staff/ops see:** nothing in the app. Same 3-pod Galera database,
+  MariaDB 11.8, service name now `suitecrm-mariadb`.
+- **Why:** Bitnami chart/images are no longer a safe dependency. The
+  CloudPirates `mariadb` chart (0.18.1) in Galera mode was HA-tested on
+  BC Gov OpenShift (pod deletions, persistent/reconnecting clients).
+- **Secrets:** none in git. Auth secret `suitecrm-database-credentials`,
+  SST secret `mariadb-galera`, both created from Vault.
+- **Upgrade risk:** chart values shape differs from Bitnami; re-check
+  `docs/MARIADB-GALERA.md` on chart bumps. Fresh/side-by-side install +
+  restore, never an in-place swap on production PVCs.
+
+## Menu grey highlight works for the active module (2026-12-21)
+
+**What staff see:** click a main menu item (e.g. Cases, so you are on
+the Cases list), then hover that same menu — the dropdown items
+(Create Case, View Cases, Recently Viewed) now turn grey on hover,
+the same as they already did when hovering from Home. Before this
+fix there was no highlight at all for the module you were in.
+
+**Why:** the BC Gov theme rule that clears the active tab's gold
+styling inside dropdowns used a longer selector than the grey hover
+rule, so for the active module "transparent" beat "grey".
+
+**Where:** one hover/focus rule in
+`extensions/bcgovTheme/app/src/assets/bcgov-theme.css`, right after
+the existing dropdown hover rule, using the same active-module
+selector chain. CSS only, no core overwrite.
+
+**Upgrade risk:** low — if stock menu selectors change, the rule
+stops matching and menus fall back to stock styling.
+
+- Dashboard Activity Stream: POST box and Reply/Delete links hidden to match OLD (Advocase dashboard parity). Layer: legacy sub-theme CSS. Upgrade risk: low, CSS only, falls back to stock.
+
+## Communications batch: list pills, labels, Assign to, Phone call (2026-12-21)
+
+**What staff see:** on the Communications list the empty Contact
+column is blank again (no small orange pill outline on every row)
+and Assigned User is the yellow pill like old Advocase; Cases keeps
+Assigned yellow / State green. Create/Edit a Communication now says
+**Related to** and **Start Date** (was ACCOUNT / Date Of
+Communication & Time), the record says **Accounts**, and
+**Assign to** replaces stock "Assigned To" on create/record/filter.
+Type of Communication defaults to **Phone call** on Create, like old.
+
+**Why:** list pill CSS targeted table columns by position (right for
+Cases, wrong for Communications); the parent-field label is a
+dynamic label the title-case polish never matched; old Advocase
+overwrote core language for "Assign to" and its classic Create form
+defaulted the type to the first option, Phone call.
+
+**Where:** advocaseExt list CSS now targets
+`field-name-assigned_user_name` / `field-name-state`; advocaseExt
+label polish also matches `.dynamic-label` with meetings-only
+mappings; `LBL_ASSIGNED_TO`/`LBL_ASSIGNED_TO_NAME` in custom
+language; Meetings custom vardef default `PHONE_CALL`. No core
+overwrite. If production `fields_meta_data` carries its own default
+for the type field, that DB value wins — check on the prod copy.
+
+**Upgrade risk:** low — CSS/JS stops matching harmlessly if stock
+markup changes; language/vardef are supported custom overrides.
+
+## Calls batch: labels, subpanels open, defaults (2026-12-21)
+
+**What staff see:** Create/Edit/view a Call now says **Related to**
+and **Assigned to** (was ACCOUNT / Assign To), like old Advocase.
+Opening a Call shows the **Contacts / Users / Leads** subpanel
+tables already open under the record, like old, instead of only a
+collapsed Relationships bar with count cards; the unlabelled lock
+card (Security Groups, not shown on old Calls) is hidden. A new Call
+defaults to **Direction Inbound** and **15 minutes** duration, like
+old Create (Status already defaulted to Planned).
+
+**Why:** the parent-field label is a dynamic label stock renders as
+"Account"; stock 8.10 relationships are count cards that only open
+a table when clicked; the modern Create form does not apply the
+classic form's direction/duration defaults.
+
+**Where:** advocaseExt label polish (Calls-only mappings),
+advocaseExt Calls subpanel opener (auto-clicks the first three
+relationship cards once per record; closing a subpanel is
+respected), custom Calls vardef defaults. No core overwrite.
+Quick Repair merges the vardef defaults.
+
+**Upgrade risk:** low — JS/CSS stops matching harmlessly if stock
+markup changes; vardef is a supported custom override.
+
+## Final combined batch: record views, subpanels, Reports Edit (2026-12-21)
+
+**What staff see:** one combined update for everything the
+OLD-vs-NEW action batches found. Menu dropdowns highlight grey for
+the module you are in; the dashboard Activity Stream has no POST
+box or Reply/Delete; Communications list pills, labels, "Assign
+to" and Phone call default match old; Calls labels, open
+Contacts/Users/Leads subpanels and Inbound/15-minute defaults match
+old. On Cases and Contacts records the bottom bar now says
+**Subpanels** (dark blue, white cards like old) and the missing
+cards are back — **Contacts** on a Case, **Cases** and **Contacts**
+on a Contact — so staff can click through again; Activities and
+History cards (not in old) are hidden. The extra right-hand boxes
+old never showed are gone (Case Updates, Number of Cases Per
+Account, Contact Timeline and the erroring statistic); the Case
+days-open box stays. Record **Actions** is now white **More
+Actions** like old, labels read "Date of Communication" / "Assign
+to" / "Accounts" like old, and a Communication or Knowledge Base
+record opens its Contacts/Categories table already open. Knowledge
+Base list heading reads "Knowledge Base" and its Create/Link
+buttons are white. The list Export bar no longer floats over the
+top menu. **Reports:** the missing **Edit** button is back beside
+white **More Actions**, labels are title case, Basic/Report/
+Scheduled Reports bars are dark blue, Scheduled Reports starts
+open, Security Groups and the ALL tab are hidden, module-tree
+links are blue, Fields/Conditions/Charts are underlined title-case
+tabs, and Cancel (white) sits before Save — all like old.
+
+**Why:** stock 8.10 caps record subpanel chips at four, pushing
+Contacts/Cases out; the Advocase Reports metadata omitted EDIT,
+which stock 8.6 rendered separately but 8.10 does not; the rest is
+stock 8.10 front-end look vs the old Advocase overlay.
+
+**Where:** advocaseExt CSS/JS (`installAdvocaseFinalParity`, label
+polish, list pills, Calls subpanel opener), bcgovTheme menu-hover
+CSS, legacy sub-theme dashboard CSS, advocaseExt config override
+`subpanel_buttons_panel_limits.yaml` (Large 4 -> 7), custom
+metadata (Reports EDIT button; Cases/Contacts sidebar widgets
+removed), custom language/vardef defaults. No core overwrite.
+Production checks still apply: Meetings type default if
+`fields_meta_data` overrides it, KB articles without an Author,
+My Open Cases status values.
+
+**Upgrade risk:** low — CSS/JS stops matching harmlessly if stock
+markup changes and stock look returns; the two config/metadata
+overrides are re-diffed by `scripts/check-upgrade.sh`.

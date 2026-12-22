@@ -56,9 +56,9 @@ Copy the `./openshift/pre-deployment-envs.example.env` file to `./openshift/pre-
 > The `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_ENDPOINT_URL`, and `S3_BUCKET_NAME` variables are extracted from the `s3-iam` secret provided by BC Gov DevOps team. The `S3URI` is in the format `https://<aws-access-key-id>:<aws-secret-access-key>@<aws-endpoint-url>`.
 
 > [!NOTE]
-> The `DB_USER` and `DB_NAME` variables should match `mariadb-galera.db.user` and `mariadb-galera.db.name` in the HELM chart `values.yaml` file. Also, the `DB_HOST` variable should match the name of the MariaDB Galera Cluster service in the Openshift project.
+> The `DB_USER` and `DB_NAME` variables should match `mariadb.auth.username` and `mariadb.auth.database` in the HELM chart `values.yaml` file. Also, the `DB_HOST` variable should match the name of the MariaDB Galera Cluster service in the Openshift project.
 > 
-> The name of the service is in the format `<chart name>-mariadb-galera`.
+> The name of the service is in the format `<release name>-mariadb`.
 
 > [!NOTE]
 > The `REDIS_HOST` variable should match the name of the Redis Cluster service in the Openshift project.

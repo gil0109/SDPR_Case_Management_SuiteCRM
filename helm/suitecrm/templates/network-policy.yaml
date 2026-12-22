@@ -28,7 +28,7 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: mariadb-galera
+      app.kubernetes.io/name: mariadb
   ingress:
     - from:
         - podSelector:
@@ -53,7 +53,7 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: mariadb-galera
+      app.kubernetes.io/name: mariadb
   ingress:
     - from:
         - podSelector:
@@ -78,7 +78,7 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: mariadb-galera
+      app.kubernetes.io/name: mariadb
   ingress:
     - from:
         - podSelector:
@@ -114,3 +114,52 @@ spec:
           port: 6379
         - protocol: TCP
           port: 16379
+---
+# Galera peer traffic + DNS egress for CloudPirates MariaDB pods.
+# OpenShift CoreDNS listens on 5353 (Service maps 53 -> 5353); allow both.
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: {{ include "suitecrm.fullname" . }}-allow-mariadb-galera-peers
+  labels:
+    {{- include "suitecrm.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mariadb
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mariadb
+      ports:
+        - { port: 3306, protocol: TCP }
+        - { port: 4567, protocol: TCP }
+        - { port: 4567, protocol: UDP }
+        - { port: 4568, protocol: TCP }
+        - { port: 4444, protocol: TCP }
+        - { port: 4569, protocol: TCP }
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mariadb
+      ports:
+        - { port: 3306, protocol: TCP }
+        - { port: 4567, protocol: TCP }
+        - { port: 4567, protocol: UDP }
+        - { port: 4568, protocol: TCP }
+        - { port: 4444, protocol: TCP }
+        - { port: 4569, protocol: TCP }
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-dns
+      ports:
+        - { port: 5353, protocol: UDP }
+        - { port: 5353, protocol: TCP }
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }

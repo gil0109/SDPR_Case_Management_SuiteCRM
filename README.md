@@ -233,7 +233,7 @@ Table of Contents
   - [Angular](https://angular.dev/)
 - [Cypress](https://www.cypress.io/)
 - [Helm](https://helm.sh/)
-  - [Bitnami MariaDB Galera Cluster Helm Chart](https://artifacthub.io/packages/helm/bitnami/mariadb-galera)
+  - CloudPirates MariaDB Helm Chart (Galera mode), oci://registry-1.docker.io/cloudpirates/mariadb 0.18.1 — see docs/MARIADB-GALERA.md
   - [Bitnami Redis Cluster Helm Chart](https://artifacthub.io/packages/helm/bitnami/redis-cluster)
   - [BCGov Backup Storage Helm Chart](https://github.com/bcgov/helm-charts/tree/master/charts/backup-storage)
 - [Docker](https://www.docker.com/)
@@ -379,7 +379,7 @@ spec:
 
           env:
             DATABASE_SERVICE_NAME:
-              value: suitecrm-mariadb-galera
+              value: suitecrm-mariadb
             NUM_BACKUPS:
               value: "31"
             DAILY_BACKUPS:
@@ -398,7 +398,7 @@ spec:
               value: "root"
 
           backupConfig: |
-            suitecrm-mariadb-galera:3306/advocase
+            suitecrm-mariadb:3306/advocase
 
             0 1 * * * default ./backup.sh -s
             0 4 * * * default ./backup.sh -s -v all
@@ -472,7 +472,7 @@ backup-storage:
 
   env:
     DATABASE_SERVICE_NAME:
-      value: suitecrm-mariadb-galera
+      value: suitecrm-mariadb
     NUM_BACKUPS:
       value: "31"
     DAILY_BACKUPS:
@@ -491,7 +491,7 @@ backup-storage:
       value: "root"
 
   backupConfig: |
-    suitecrm-mariadb-galera:3306/advocase
+    suitecrm-mariadb:3306/advocase
 
     0 1 * * * default ./backup.sh -s
     0 4 * * * default ./backup.sh -s -v all
@@ -531,13 +531,13 @@ oc get svc -n <license plate>-<namespace>
 # Output
 # NAME                               TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)                      AGE
 # suitecrm                           ClusterIP   10.98.203.35   <none>        8181/TCP                     14d
-# suitecrm-mariadb-galera            ClusterIP   10.98.74.33    <none>        3306/TCP                     14d
-# suitecrm-mariadb-galera-headless   ClusterIP   None           <none>        4567/TCP,4568/TCP,4444/TCP   14d
+# suitecrm-mariadb            ClusterIP   10.98.74.33    <none>        3306/TCP                     14d
+# suitecrm-mariadb-headless   ClusterIP   None           <none>        4567/TCP,4568/TCP,4444/TCP   14d
 # suitecrm-redis-cluster             ClusterIP   10.98.208.91   <none>        6379/TCP                     14d
 # suitecrm-redis-cluster-headless    ClusterIP   None           <none>        6379/TCP,16379/TCP           14d
 ```
 
-You need the `suitecrm-mariadb-galera` service to access the database. To access the database, you need to forward the traffic from your local machine to the database pod. You can do that by running the following command:
+You need the `suitecrm-mariadb` service to access the database. To access the database, you need to forward the traffic from your local machine to the database pod. You can do that by running the following command:
 
 > [!NOTE]
 >
@@ -545,7 +545,7 @@ You need the `suitecrm-mariadb-galera` service to access the database. To access
 > You can choose any port number for the local port, but the remote port should always be `3306` for MariaDB databases, unless you configured it differently.
 
 ```bash
-oc port-forward -n <license plate>-<namespace> svc/suitecrm-mariadb-galera 3306:3306
+oc port-forward -n <license plate>-<namespace> svc/suitecrm-mariadb 3306:3306
 ```
 
 After running the command, you can access the database using your preferred database client. The database credentials are stored in the `suitecrm-database-credentials` secret and you can access it through Openshift web console
@@ -582,7 +582,7 @@ oc get pods -n <license plate>-<namespace>
 # suitecrm-app-cron-job-28745190-lld7c                                0/1     Completed   0          21m
 # suitecrm-app-cron-job-28745205-jslkv                                0/1     Completed   0          6m15s
 # --> suitecrm-backup-storage-5864c8d497-6r5qt <-- This is the one    1/1     Running     0          4d
-# suitecrm-mariadb-galera-0                                           1/1     Running     0          4d
+# suitecrm-mariadb-0                                           1/1     Running     0          4d
 # suitecrm-redis-cluster-0                                            1/1     Running     0          6d6h
 # suitecrm-redis-cluster-1                                            1/1     Running     0          4d
 # suitecrm-redis-cluster-2                                            1/1     Running     0          5d6h
@@ -639,34 +639,34 @@ oc exec -n <license plate>-<namespace> suitecrm-backup-storage-5864c8d497-5h9bs 
 # Current Backups:
 
 # Database                               Current Size
-# suitecrm-mariadb-galera:3306/advocase  size in mb 24.8
+# suitecrm-mariadb:3306/advocase  size in mb 24.8
 
 # Filesystem                                                                                                           Size  Used Avail Use% Mounted on
 # 192.168.105.124:/trident_qtree_pool_file_standard_SLUJFQHWUX/file_standard_pvc_65b9a520_1ed9_4210_b448_257089450ce3  5.0G  9.3M  5.0G   1% /backups
 # --------------------------------------------------------------------------------------------------------------------------------
-# 820K    2024-07-31 01:00        /backups/monthly/2024-07-31/suitecrm-mariadb-galera-advocase_2024-07-31_01-00-00.sql.gz
+# 820K    2024-07-31 01:00        /backups/monthly/2024-07-31/suitecrm-mariadb-advocase_2024-07-31_01-00-00.sql.gz
 # 824K    2024-07-31 01:00        /backups/monthly/2024-07-31
 # 828K    2024-07-31 01:00        /backups/monthly
-# 868K    2024-08-20 01:00        /backups/daily/2024-08-20/suitecrm-mariadb-galera-advocase_2024-08-20_01-00-00.sql.gz
+# 868K    2024-08-20 01:00        /backups/daily/2024-08-20/suitecrm-mariadb-advocase_2024-08-20_01-00-00.sql.gz
 # 872K    2024-08-20 01:00        /backups/daily/2024-08-20
-# 880K    2024-08-21 01:00        /backups/daily/2024-08-21/suitecrm-mariadb-galera-advocase_2024-08-21_01-00-00.sql.gz
+# 880K    2024-08-21 01:00        /backups/daily/2024-08-21/suitecrm-mariadb-advocase_2024-08-21_01-00-00.sql.gz
 # 884K    2024-08-21 01:00        /backups/daily/2024-08-21
-# 884K    2024-08-22 01:00        /backups/daily/2024-08-22/suitecrm-mariadb-galera-advocase_2024-08-22_01-00-00.sql.gz
+# 884K    2024-08-22 01:00        /backups/daily/2024-08-22/suitecrm-mariadb-advocase_2024-08-22_01-00-00.sql.gz
 # 888K    2024-08-22 01:00        /backups/daily/2024-08-22
-# 896K    2024-08-23 01:00        /backups/daily/2024-08-23/suitecrm-mariadb-galera-advocase_2024-08-23_01-00-00.sql.gz
+# 896K    2024-08-23 01:00        /backups/daily/2024-08-23/suitecrm-mariadb-advocase_2024-08-23_01-00-00.sql.gz
 # 900K    2024-08-23 01:00        /backups/daily/2024-08-23
-# 900K    2024-08-26 01:00        /backups/daily/2024-08-26/suitecrm-mariadb-galera-advocase_2024-08-26_01-00-00.sql.gz
+# 900K    2024-08-26 01:00        /backups/daily/2024-08-26/suitecrm-mariadb-advocase_2024-08-26_01-00-00.sql.gz
 # 904K    2024-08-26 01:00        /backups/daily/2024-08-26
-# 900K    2024-08-24 01:00        /backups/daily/2024-08-24/suitecrm-mariadb-galera-advocase_2024-08-24_01-00-00.sql.gz
+# 900K    2024-08-24 01:00        /backups/daily/2024-08-24/suitecrm-mariadb-advocase_2024-08-24_01-00-00.sql.gz
 # 904K    2024-08-24 01:00        /backups/daily/2024-08-24
 # 5.3M    2024-08-26 01:00        /backups/daily
-# 836K    2024-08-11 01:00        /backups/weekly/2024-08-11/suitecrm-mariadb-galera-advocase_2024-08-11_01-00-00.sql.gz
+# 836K    2024-08-11 01:00        /backups/weekly/2024-08-11/suitecrm-mariadb-advocase_2024-08-11_01-00-00.sql.gz
 # 840K    2024-08-11 01:00        /backups/weekly/2024-08-11
-# 856K    2024-08-18 01:00        /backups/weekly/2024-08-18/suitecrm-mariadb-galera-advocase_2024-08-18_01-00-00.sql.gz
+# 856K    2024-08-18 01:00        /backups/weekly/2024-08-18/suitecrm-mariadb-advocase_2024-08-18_01-00-00.sql.gz
 # 860K    2024-08-18 01:00        /backups/weekly/2024-08-18
-# 900K    2024-08-25 01:00        /backups/weekly/2024-08-25/suitecrm-mariadb-galera-advocase_2024-08-25_01-00-00.sql.gz
+# 900K    2024-08-25 01:00        /backups/weekly/2024-08-25/suitecrm-mariadb-advocase_2024-08-25_01-00-00.sql.gz
 # 904K    2024-08-25 01:00        /backups/weekly/2024-08-25
-# 780K    2024-08-04 01:00        /backups/weekly/2024-08-04/suitecrm-mariadb-galera-advocase_2024-08-04_01-00-00.sql.gz
+# 780K    2024-08-04 01:00        /backups/weekly/2024-08-04/suitecrm-mariadb-advocase_2024-08-04_01-00-00.sql.gz
 # 784K    2024-08-04 01:00        /backups/weekly/2024-08-04
 # 3.4M    2024-08-25 01:00        /backups/weekly
 # 9.4M    2024-08-26 01:00        /backups/
@@ -727,7 +727,7 @@ oc get pods -n <license plate>-<namespace>
 # suitecrm-app-cron-job-28745190-lld7c                                    0/1     Completed   0          21m
 # suitecrm-app-cron-job-28745205-jslkv                                    0/1     Completed   0          6m15s
 # suitecrm-backup-storage-5864c8d497-6r5qt                                1/1     Running     0          4d
-# suitecrm-mariadb-galera-0                                               1/1     Running     0          4d
+# suitecrm-mariadb-0                                               1/1     Running     0          4d
 # suitecrm-redis-cluster-0                                                1/1     Running     0          6d6h
 # suitecrm-redis-cluster-1                                                1/1     Running     0          4d
 # suitecrm-redis-cluster-2                                                1/1     Running     0          5d6h
@@ -819,7 +819,7 @@ oc get pods -n <license plate>-<namespace>
 # suitecrm-app-cron-job-28750680-gtjk6                 0/1     Completed   0          25m
 # suitecrm-app-cron-job-28750695-fxs2w                 0/1     Completed   0          10m
 # suitecrm-backup-storage-6bcb6d4ccf-txjgg             1/1     Running     0          43h
-# suitecrm-mariadb-galera-0                            1/1     Running     0          43h
+# suitecrm-mariadb-0                            1/1     Running     0          43h
 # suitecrm-redis-cluster-0                             1/1     Running     0          43h
 # suitecrm-redis-cluster-1                             1/1     Running     0          43h
 # suitecrm-redis-cluster-2                             1/1     Running     0          43h

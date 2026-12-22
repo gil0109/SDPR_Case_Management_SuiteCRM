@@ -145,45 +145,6 @@ array (
       'edit' => 'LBL_SUMMARY_PERSON',
       'detail' => 'LBL_SUMMARY_PERSON',
     ),
-    'topWidget' => 
-    array (
-      'type' => 'statistics',
-      'options' => 
-      array (
-        'statistics' => 
-        array (
-          0 => 
-          array (
-            'labelKey' => '',
-            'type' => 'contact-last-touchpoint',
-            'hideValueIfEmpty' => true,
-          ),
-        ),
-      ),
-      'acls' => 
-      array (
-        'Contacts' => 
-        array (
-          0 => 'view',
-          1 => 'list',
-        ),
-      ),
-    ),
-    'sidebarWidgets' => 
-    array (
-      0 => 
-      array (
-        'type' => 'history-timeline',
-        'acls' => 
-        array (
-          'Contacts' => 
-          array (
-            0 => 'view',
-            1 => 'list',
-          ),
-        ),
-      ),
-    ),
     'recordActions' => 
     array (
       'actions' => 

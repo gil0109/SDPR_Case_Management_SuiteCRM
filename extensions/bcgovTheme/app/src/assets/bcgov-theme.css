@@ -900,6 +900,17 @@ html body .top-panel nav.navbar .dropdown-menu .nav-item:hover a {
   border-bottom:none !important;
   box-shadow:none !important;
 }
+/* Menu grey highlight for the ACTIVE module (2026-12-21): the gold-row
+   transparent rule above uses the full .nav-item.active chain (9
+   classes) and beats the 7-class hover rule, so after clicking a main
+   menu item its dropdown items got no grey highlight on hover. Same
+   chain + :hover/:focus restores #e9ecef grey. */
+html body .top-panel nav.navbar .navbar-nav .nav-item.active .dropdown-menu.submenu .nav-item:hover .nav-link,
+html body .top-panel nav.navbar .navbar-nav .nav-item.active .dropdown-menu.submenu .nav-item:hover a,
+html body .top-panel nav.navbar .navbar-nav .nav-item.active .dropdown-menu.submenu .nav-item a:hover,
+html body .top-panel nav.navbar .navbar-nav .nav-item.active .dropdown-menu.submenu .nav-item a:focus {
+  background-color:#e9ecef !important;
+}
 /* Dividers / pseudo-elements inside any navbar dropdown: light grey
    or nothing, never gold. */
 html body .top-panel nav.navbar .dropdown-menu hr,

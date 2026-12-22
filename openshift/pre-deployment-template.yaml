@@ -18,6 +18,14 @@ objects:
   - kind: Secret
     apiVersion: v1
     metadata:
+      name: mariadb-galera
+    stringData:
+      sst-user: sst
+      sst-password: ${DB_SST_PASSWORD}
+    type: Opaque
+  - kind: Secret
+    apiVersion: v1
+    metadata:
       name: ${APP_NAME}-redis-credentials
     stringData:
       redis-password: ${REDIS_PASSWORD}
@@ -110,6 +118,10 @@ parameters:
   - name: DB_PASSWORD
     displayName: MariaDB Galera Cluster Database Password
     description: The MariaDB Galera Cluster database password
+    required: true
+  - name: DB_SST_PASSWORD
+    displayName: MariaDB Galera SST Password
+    description: Password for the Galera SST (mariabackup) user; supply from Vault, never commit
     required: true
   - name: DB_USER
     displayName: MariaDB Galera Cluster Database User
