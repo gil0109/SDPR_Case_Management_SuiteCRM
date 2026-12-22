@@ -60,6 +60,19 @@ commit it, never put production secrets in it. Local login will be
 user `admin`, password = `LOCAL_ADMIN_PASSWORD` above.
 (SAML/IDIR is only for deployed environments; local uses native login.)
 
+**`AUTH_TYPE=native` is required locally.** If `AUTH_TYPE=saml`
+reaches the container (copied `.env`, or exported in your shell —
+shell variables override `.env` in Compose), the site returns
+**500** (`idp_entityId_not_found...`) because there is no local IdP.
+Check before first start:
+
+```bash
+grep '^AUTH_TYPE=' .env        # must print: AUTH_TYPE=native
+unset AUTH_TYPE                # clear any shell override
+docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile advocase config | grep AUTH_TYPE
+# must print: AUTH_TYPE: native
+```
+
 ## 4. Build (first time, in order)
 
 Three layers, each builds on the one below. First build downloads
@@ -120,6 +133,18 @@ docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile 
 ## Troubleshooting
 
 - **`unknown flag: --env-file.env`** — missing space: `--env-file .env`.
+- **500, log says `idp_entityId_not_found` / SAML** — `AUTH_TYPE=saml`
+  reached the container. Set `AUTH_TYPE=native` in `.env`,
+  `unset AUTH_TYPE` in your shell, verify with the `config | grep
+  AUTH_TYPE` check in step 3, then recreate:
+  `... --profile advocase up -d --force-recreate`.
+- **`Access denied for user 'suitecrm'` on install** — you reused an
+  existing Compose project/volume (e.g. `-p suitecrm-8104` from another
+  clone) with a different `LOCAL_DB_PASSWORD` than that volume was
+  created with. Either use the original password, or use a different
+  project name (`-p suitecrm-temp`) for a separate fresh stack.
+  Do **not** `down -v` the old project unless you mean to delete its
+  local database.
 - **Port 8181 already allocated** — another layer/container is running:
   `... --profile advocase down --remove-orphans`, or change
   `LOCAL_HTTP_PORT` in `.env`.
