@@ -133,10 +133,12 @@ docker compose --env-file .env -f compose.local.yaml -p suitecrm-8104 --profile 
 ## Troubleshooting
 
 - **`unknown flag: --env-file.env`** — missing space: `--env-file .env`.
-- **500, log says `idp_entityId_not_found` / SAML** — `AUTH_TYPE=saml`
-  reached the container. Set `AUTH_TYPE=native` in `.env`,
-  `unset AUTH_TYPE` in your shell, verify with the `config | grep
-  AUTH_TYPE` check in step 3, then recreate:
+- **500, log says `idp_entityId_not_found` / SAML** — the OneLogin
+  SAML bundle validates its IdP settings on requests even with
+  `AUTH_TYPE=native`; stock SuiteCRM ships dummy IdP values for
+  this. `compose.local.yaml` defaults the four `SAML_IDP_*` values
+  to those dummies — do not blank them in `.env`. Also check
+  `AUTH_TYPE=native` (step 3), then recreate:
   `... --profile advocase up -d --force-recreate`.
 - **`Access denied for user 'suitecrm'` on install** — you reused an
   existing Compose project/volume (e.g. `-p suitecrm-8104` from another
