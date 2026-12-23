@@ -1104,3 +1104,24 @@ conditionals.
   saved-open state is closed on load.
 - Layer: advocaseExt CSS/JS only. Upgrade risk: low; if stock
   markup changes, subpanels fall back to stock.
+
+## CloudPirates Redis Cluster (replaces Bitnami) (2026-12-23)
+
+- Staff see: nothing changes. Sessions still live in a 6-pod Redis
+  Cluster (3 masters + 3 replicas) and the service name stays
+  `suitecrm-redis-cluster`, so the `redis-path` secret is unchanged.
+- Why: the Bitnami `redis-cluster` chart's image
+  (`docker.io/bitnami/redis-cluster`) no longer pulls
+  (ImagePullBackOff). Replaced with the CloudPirates `redis` chart
+  0.42.11 in cluster mode, aliased `redis-cluster`, same sizing
+  (10m/50Mi requests, 250Mi memory limit, no CPU limit), 256Mi PVCs,
+  BC Gov SCC UID/GID defaults cleared, PDB maxUnavailable 1, and the
+  chart NetworkPolicy plus DNS egress on 5353 for OpenShift CoreDNS.
+  Auth remains disabled, matching the old `usePassword: false`;
+  enabling it later also requires `auth=<password>` in `redis-path`.
+- Layer: Helm only (`helm/suitecrm/Chart.yaml`, `values.yaml`).
+  No SuiteCRM core or extension change.
+- Upgrade risk: chart values shape differs from Bitnami; re-check on
+  chart bumps. Existing Bitnami Redis StatefulSet/PVCs must be removed
+  before upgrading an already-installed release (sessions only, users
+  log in again); fresh installs need nothing extra.

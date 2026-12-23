@@ -24,23 +24,74 @@ global:
     name: suitecrm-shared-volume-pvc
     claimName: suitecrm-shared-volume-pvc
 
-## Dependency Redis Cluster
+## Dependency Redis Cluster — CloudPirates redis chart, cluster mode
+## (replaces Bitnami redis-cluster; Bitnami images no longer pull).
+## 6 pods = 3 masters + 1 replica each, the smallest HA Redis Cluster.
+## nameOverride keeps the service name suitecrm-redis-cluster, so the
+## redis-path secret seed host does not change. Auth stays disabled to
+## match the old usePassword: false; enabling it also means adding
+## auth=<password> to the redis-path secret.
 redis-cluster:
+  nameOverride: redis-cluster
+  architecture: cluster
+  replicaCount: 6
+  clusterReplicaCount: 1
+  image:
+    pullPolicy: IfNotPresent
+  auth:
+    enabled: false
+  cluster:
+    announceHostnames: true
+    config:
+      nodeTimeout: 15000
+      requireFullCoverage: true
   persistence:
-    size: 100Mi
-  redis:
-    resources:
-      requests:
-        cpu: "10m"
-        memory: "50Mi"
-      limits:
-        cpu: "50m"
-        memory: "250Mi"
-  usePassword: false
+    enabled: true
+    storageClass: netapp-block-standard
+    accessMode: ReadWriteOnce
+    size: 256Mi
+  resources:
+    requests:
+      cpu: 10m
+      memory: 50Mi
+    limits:
+      memory: 250Mi
+  # BC Gov restricted SCC assigns an arbitrary UID/GID; clear 999 defaults.
+  containerSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+  podSecurityContext:
+    fsGroup: null
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+  terminationGracePeriodSeconds: 60
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: redis-cluster
+            topologyKey: kubernetes.io/hostname
   networkPolicy:
+    enabled: true
     allowExternal: false
-  existingSecret: suitecrm-redis-credentials
-  existingSecretPasswordKey: redis-password
+    egressEnabled: true
+    # OpenShift CoreDNS listens on 5353 (Service maps 53 -> 5353).
+    extraEgress:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: openshift-dns
+        ports:
+          - port: 5353
+            protocol: UDP
+          - port: 5353
+            protocol: TCP
+  metrics:
+    enabled: false
 
 ## Dependency HA DB — CloudPirates mariadb chart, Galera mode (replaces Bitnami mariadb-galera).
 ## Secrets are NOT in git: auth uses the existing suitecrm-database-credentials secret
