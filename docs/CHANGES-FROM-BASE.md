@@ -1143,3 +1143,13 @@ conditionals.
   uploads or backups.
 - Upgrade risk: none while disabled. Enabling where a PVC already
   exists fails adoption; only enable fresh.
+
+## Image layers group-writable for OpenShift (2026-12-23)
+
+- Staff see: nothing changes. The app now starts on OpenShift
+  instead of failing with Permission denied copying extension files.
+- Why: base image made /suitecrm group-writable, but bcgov/advocase
+  layers copied files in 644/755 and only chgrp/chown, so
+  OpenShift's arbitrary UID (group 0) could not write.
+- Layer: bcgov + advocase Dockerfiles, `chmod -R g+rwX` after copies.
+- Upgrade risk: none; rebuild bcgov then advocase images.

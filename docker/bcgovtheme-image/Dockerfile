@@ -40,7 +40,9 @@ COPY --from=ext-builder /out/bcgovTheme/public /suitecrm/public/extensions/bcgov
 # Legacy classic-view sub-theme (BC Gov colours for legacy screens)
 COPY docker/bcgovtheme-image/legacy-subtheme/public/legacy/custom /suitecrm/public/legacy/custom
 COPY docker/bcgovtheme-image/legacy-subtheme/public/legacy/custom /opt/suitecrm/build-files/suitecrm/public/legacy/custom
-RUN chgrp -R 0 /suitecrm /opt/suitecrm && chown -R 1001:0 /suitecrm /opt/suitecrm && chmod +x /suitecrm/bin/console
+# OpenShift runs an arbitrary UID with group 0: group must be able to
+# write, or the entrypoint copy of build-files fails Permission denied.
+RUN chgrp -R 0 /suitecrm /opt/suitecrm && chown -R 1001:0 /suitecrm /opt/suitecrm && chmod -R g+rwX /suitecrm /opt/suitecrm && chmod +x /suitecrm/bin/console
 USER 1001:0
 WORKDIR /suitecrm
 EXPOSE 8181
