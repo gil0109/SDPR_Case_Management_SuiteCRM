@@ -1125,3 +1125,21 @@ conditionals.
   chart bumps. Existing Bitnami Redis StatefulSet/PVCs must be removed
   before upgrading an already-installed release (sessions only, users
   log in again); fresh installs need nothing extra.
+
+## Optional PVCs in chart: shared uploads + DB backups (2026-12-23)
+
+- Staff see: nothing changes. Fresh namespaces can now create the
+  three PVCs the chart referenced but never created:
+  `suitecrm-shared-volume-pvc` (5Gi), `suitecrm-db-backup-pvc`
+  (10Gi) and `suitecrm-db-backup-verification-pvc` (5Gi), all RWX on
+  netapp-file-standard.
+- Why: fresh installs sat Pending with `persistentvolumeclaim
+  "suitecrm-shared-volume-pvc" not found` (app) and
+  `"suitecrm-db-backup-pvc" not found` (backup-storage).
+- Layer: Helm only (`helm/suitecrm/templates/pvcs.yaml`,
+  `global.volume.*` / `global.backupVolumes.*` values). Off by
+  default; prod PVCs stay managed outside Helm. Created PVCs carry
+  `helm.sh/resource-policy: keep`, so uninstall never deletes
+  uploads or backups.
+- Upgrade risk: none while disabled. Enabling where a PVC already
+  exists fails adoption; only enable fresh.

@@ -23,6 +23,22 @@ global:
   volume:
     name: suitecrm-shared-volume-pvc
     claimName: suitecrm-shared-volume-pvc
+    # Create the shared upload PVC from the chart. Default false: prod
+    # PVC is managed outside Helm. Enable for fresh namespaces.
+    # Created PVC is kept on helm uninstall (resource-policy: keep).
+    create: false
+    size: 5Gi
+    storageClassName: netapp-file-standard
+    accessMode: ReadWriteMany
+  # Same for the backup-storage PVCs (suitecrm-db-backup-pvc and
+  # suitecrm-db-backup-verification-pvc, claim names under
+  # backup-storage.persistence). Default false; enable fresh only.
+  backupVolumes:
+    create: false
+    backupSize: 10Gi
+    verificationSize: 5Gi
+    storageClassName: netapp-file-standard
+    accessMode: ReadWriteMany
 
 ## Dependency Redis Cluster — CloudPirates redis chart, cluster mode
 ## (replaces Bitnami redis-cluster; Bitnami images no longer pull).
@@ -40,6 +56,11 @@ redis-cluster:
     pullPolicy: IfNotPresent
   auth:
     enabled: false
+  # Redis 8.12 refuses to start a non-TLS cluster unless the bus port
+  # protection is explicitly acknowledged off; NetworkPolicy below
+  # restricts 16379 to Redis pods only.
+  extraConfig: |
+    cluster-bus-port-protected-mode no
   cluster:
     announceHostnames: true
     config:

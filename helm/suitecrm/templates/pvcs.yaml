@@ -1,0 +1,53 @@
+{{- if .Values.global.volume.create }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.global.volume.claimName }}
+  labels:
+    {{- include "suitecrm.labels" . | nindent 4 }}
+  annotations:
+    # Uploaded files must survive helm uninstall.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - {{ .Values.global.volume.accessMode }}
+  storageClassName: {{ .Values.global.volume.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.global.volume.size }}
+{{- end }}
+{{- if .Values.global.backupVolumes.create }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ index .Values "backup-storage" "persistence" "backup" "claimName" }}
+  labels:
+    {{- include "suitecrm.labels" . | nindent 4 }}
+  annotations:
+    # Backups must survive helm uninstall.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - {{ .Values.global.backupVolumes.accessMode }}
+  storageClassName: {{ .Values.global.backupVolumes.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.global.backupVolumes.backupSize }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ index .Values "backup-storage" "persistence" "verification" "claimName" }}
+  labels:
+    {{- include "suitecrm.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - {{ .Values.global.backupVolumes.accessMode }}
+  storageClassName: {{ .Values.global.backupVolumes.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.global.backupVolumes.verificationSize }}
+{{- end }}
