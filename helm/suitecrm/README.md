@@ -22,7 +22,7 @@ Table of contents:
 # Dependecies
 
 - CloudPirates MariaDB Helm Chart (Galera mode), oci://registry-1.docker.io/cloudpirates/mariadb 0.18.1 — see docs/MARIADB-GALERA.md
-- [Bitnami Redis Cluster Helm Chart](https://artifacthub.io/packages/helm/bitnami/redis-cluster)
+- CloudPirates Redis Helm Chart (cluster mode), oci://registry-1.docker.io/cloudpirates/redis 0.42.11
 - [BCGov Backup Storage Helm Chart](https://github.com/bcgov/helm-charts/tree/master/charts/backup-storage)
 
 To update the dependencies, run the following command:
@@ -92,6 +92,30 @@ global:
 ```
 Additionally, you need to set up the `SSO_IDP_X509_CERT` parameter when setting up the project for deployment. Check the [Creating required components prior to HELM/ArgoCD deployment](../../openshift/README.md##creating-required-components-prior-to-helmargocd-deployment) page for more information.
 
+The chart wires all SAML environment variables itself from the values above
+(`SAML_IDP_ENTITY_ID`, `SAML_IDP_SSO_URL`, `SAML_IDP_SLO_URL`,
+`SAML_SP_ENTITY_ID`, `SITE_URL`, plus `SAML_STRICT`/`SAML_DEBUG`/
+`SAML_COMPRESS_REQUESTS` defaults). Do not set SAML env vars manually on the
+deployment; a `helm upgrade` will remove manual edits.
+
+Required secrets, created before install (names from
+`global.secrets.suitecrmSecretName` / `databaseSecretName`):
+
+- `suitecrm-secrets`: `database-url`, `redis-path`,
+  `suitecrm-admin-password`, `oauth-key`, `app-secret`, `sso-idp-x509`
+  (the IdP certificate; `app-secret` is Symfony's signing secret — without it
+  login returns HTTP 500)
+- `suitecrm-database-credentials`: `mariadb-root-user`,
+  `mariadb-galera-root-user`, `mariadb-root-password`, `mariadb-password`
+- `mariadb-galera`: `sst-user`, `sst-password`
+- `suitecrm-redis-credentials`: `redis-password`
+
+First login on a fresh install: SAML auto-create is disabled, so your IDIR
+user must exist in SuiteCRM before SAML login works. Temporarily set
+`AUTH_TYPE=native` on the deployment, log in as `admin` (password in
+`suitecrm-secrets`), create a user whose username is your IDIR username with
+admin rights, then set `AUTH_TYPE=saml` back and log in via IDIR.
+
 > [!NOTE]
 >
 > Ask for the BC Gov CTO team to get the values for `global.suitecrmHost`, `global.ssoDomain`, `global.ssoRealm`, `global.ssoClientId`, and `SSO_IDP_X509_CERT` for each namespace (`-dev`, `-test`, `-prod`).
@@ -142,7 +166,7 @@ global:
 
 ## Redis Cluster Dependency Parameters
 
-For more information on how to deploy the Redis Cluster Helm Chart, and all available parameters, please refer to the [Bitnami Redis Cluster Helm Chart](https://artifacthub.io/packages/helm/bitnami/redis-cluster) page.
+Redis runs in cluster mode (6 pods: 3 masters + 1 replica each) from the CloudPirates `redis` chart, aliased `redis-cluster` so the service name stays `suitecrm-redis-cluster`.
 
 | Name | Description | Default |
 | ---- | ----------- | ------- |
