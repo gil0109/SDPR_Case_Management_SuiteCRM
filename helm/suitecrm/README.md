@@ -8,6 +8,7 @@ Table of contents:
   - [Network Policies](#network-policies)
 - [Installing the Chart](#installing-the-chart)
   - [SSO/Keycloak/IDIR Integration](#ssokeycloakidir-integration)
+  - [Fresh install: seed Advocase nav/dashboard](#fresh-install-seed-advocase-navdashboard)
   - [APS Domain Integration](#aps-domain-integration)
   - [Enabling File Backup to S3](#enabling-file-backup-to-s3)
 - [Parameters](#parameters)
@@ -119,6 +120,37 @@ admin rights, then set `AUTH_TYPE=saml` back and log in via IDIR.
 > [!NOTE]
 >
 > Ask for the BC Gov CTO team to get the values for `global.suitecrmHost`, `global.ssoDomain`, `global.ssoRealm`, `global.ssoClientId`, and `SSO_IDP_X509_CERT` for each namespace (`-dev`, `-test`, `-prod`).
+
+## Fresh install: seed Advocase nav/dashboard
+
+A fresh install has stock SuiteCRM navigation. Advocase nav/dashboard seed
+scripts live in the repo (`scripts/seed-advocase-nav.php`,
+`scripts/seed-advocase-dashboard.php`), not in the image or this chart.
+After first login, copy them into the app pod and run once:
+
+```bash
+POD=$(oc get pod -n "$NS" -l app.kubernetes.io/name=suitecrm -o name | head -1)
+oc cp scripts/seed-advocase-nav.php       "$NS/${POD#pod/}:/tmp/"
+oc cp scripts/seed-advocase-dashboard.php "$NS/${POD#pod/}:/tmp/"
+oc exec -n "$NS" "$POD" -- php /tmp/seed-advocase-nav.php
+oc exec -n "$NS" "$POD" -- php /tmp/seed-advocase-dashboard.php
+```
+
+Stock nav still showing for a user: fresh install already wrote a stock nav
+row and user tab prefs may pin it. On a throwaway/fresh environment only:
+
+```bash
+oc exec -n "$NS" "$POD" -- php /tmp/seed-advocase-nav.php --force --clear-user-tabs
+```
+
+Log out and back in (nav is cached per user). Default runs are
+insert-if-absent and safe to re-run. Never `--force` on prod — prod nav is
+admin-configured in the DB. See `docs/NAV-SEED.md`.
+
+First-install note: if the app pod CrashLoops with
+`Couldn't map cluster keyspace using any provided seed`, it started before
+Redis Cluster finished forming. When `redis-cli cluster info` shows
+`cluster_state:ok` with 16384 slots assigned, delete the app pod to retry.
 
 ## APS Domain Integration
 
