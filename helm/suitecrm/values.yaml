@@ -219,12 +219,12 @@ backup-storage:
     MYSQL_PASSWORD:
       value: "user123"
     MYSQL_DATABASE:
-      value: "advocase"
+      value: "suitecrm"
     MYSQL_ROOT_PASSWORD:
       value: "root"
 
   backupConfig: |
-    suitecrm-mariadb:3306/advocase
+    suitecrm-mariadb:3306/suitecrm
 
     0 1 * * * default ./backup.sh -s
     0 4 * * * default ./backup.sh -s -v all
