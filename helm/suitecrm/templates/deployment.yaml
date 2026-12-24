@@ -49,7 +49,7 @@ spec:
                   name: {{ .Values.global.secrets.suitecrmSecretName }}
                   key: sso-idp-x509
             - name: SAML_SP_ENTITY_ID
-              value: {{.Values.global.ssoClientid}}
+              value: {{.Values.global.ssoClientId}}
             - name: SAML_AUTO_CREATE
               value: disabled
             - name: SAML_USERNAME_ATTRIBUTE
