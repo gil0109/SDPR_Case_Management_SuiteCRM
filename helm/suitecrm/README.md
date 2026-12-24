@@ -107,8 +107,12 @@ Required secrets, created before install (names from
   (the IdP certificate; `app-secret` is Symfony's signing secret — without it
   login returns HTTP 500)
 - `suitecrm-database-credentials`: `mariadb-root-user`,
-  `mariadb-galera-root-user`, `mariadb-root-password`, `mariadb-password`
+  `mariadb-galera-root-user`, `mariadb-root-password`, `mariadb-user`, `mariadb-password`
 - `mariadb-galera`: `sst-user`, `sst-password`
+> Backup must use the non-root app DB user (`mariadb-user`/`mariadb-password`).
+> Verify (`backup.sh -v all`) starts a local MariaDB as that user and
+> `run-mysqld` rejects `MYSQL_USER=root` when both passwords are set.
+
 - `suitecrm-redis-credentials`: `redis-password`
 
 First login on a fresh install: SAML auto-create is disabled, so your IDIR
@@ -246,8 +250,8 @@ For more information on how to deploy the BC Gov Backup Storage Helm Chart, and 
 | `backup-storage.persistence.verification.claimName` | BC Gov Backup Verification PVC Name | `suitecrm-db-backup-verification-pvc` |
 | `backup-storage.persistence.verification.mountPath` | BC Gov Backup Verification Mount Path | `/var/lib/mysql/data` |
 | `backup-storage.db.secretName` | BC Gov Backup Storage Secret Name containing the Database Credentials | `suitecrm-database-credentials` |
-| `backup-storage.db.usernameKey` | BC Gov Backup Storage Secret Key containing the Database Username | `mariadb-galera-root-user` |
-| `backup-storage.db.passwordKey` | BC Gov Backup Storage Secret Key containing the Database Password | `mariadb-root-password` |
+| `backup-storage.db.usernameKey` | BC Gov Backup Storage Secret Key containing the Database Username | `mariadb-user` |
+| `backup-storage.db.passwordKey` | BC Gov Backup Storage Secret Key containing the Database Password | `mariadb-password` |
 | `backup-storage.env.*` | BC Gov Backup Storage Environment Variables | check [`backup-storage.env`](#backup-storageenv) section for more info |
 | `backup-storage.backupConfig` | BC Gov Backup Storage Backup Configuration | check [`backup-storage.backupConfig`](#backup-storagebackupconfig) section for more info |
 
